@@ -1,0 +1,384 @@
+{% extends "base.html" %}
+
+{% block title %}{{ request.public_ref }} — Accessibility Hub{% endblock %}
+
+{% block extra_css %}
+<style>
+  .detail-header { margin-bottom: var(--space-6); }
+  .detail-breadcrumb { margin-bottom: var(--space-3); }
+  .detail-breadcrumb .breadcrumb { background: transparent; padding: 0; margin: 0; font-size: var(--font-size-sm); }
+  .detail-breadcrumb .breadcrumb-item + .breadcrumb-item::before { color: var(--color-text-tertiary); content: "/"; }
+  .detail-breadcrumb .breadcrumb-item a { color: var(--color-text-secondary); text-decoration: none; }
+  .detail-breadcrumb .breadcrumb-item a:hover { color: var(--color-brand); text-decoration: underline; }
+  .detail-breadcrumb .breadcrumb-item.active { color: var(--color-text-tertiary); }
+  .detail-title { font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); margin: 0 0 var(--space-1); }
+  .detail-subtitle { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: 0; }
+
+  .badge-status {
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-full);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    text-transform: capitalize;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .badge-status::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .status-applied, .status-reported, .status-submitted { color: var(--color-info); background: var(--color-info-100); }
+  .status-in_review, .status-needs_information, .status-triaged, .status-reopened, .status-gate_pass_pending { color: var(--color-warning); background: var(--color-warning-100); }
+  .status-approved, .status-assigned, .status-in_progress, .status-confirmed, .status-resolved, .status-verified { color: var(--color-success); background: var(--color-success-100); }
+  .status-declined, .status-cancelled { color: var(--color-danger); background: var(--color-danger-100); }
+  .status-completed { color: var(--color-brand); background: var(--color-brand-100); }
+
+  .priority-urgent { color: var(--color-danger); background: var(--color-danger-100); }
+  .priority-high { color: var(--color-warning); background: var(--color-warning-100); }
+  .priority-medium { color: var(--color-info); background: var(--color-info-100); }
+  .priority-low { color: var(--color-success); background: var(--color-success-100); }
+
+  .impact-critical { color: var(--color-danger); background: var(--color-danger-100); }
+  .impact-high { color: var(--color-warning); background: var(--color-warning-100); }
+  .impact-medium { color: var(--color-info); background: var(--color-info-100); }
+  .impact-low { color: var(--color-success); background: var(--color-success-100); }
+
+  .section-card {
+    border: 1px solid var(--color-border-medium);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    margin-bottom: var(--space-5);
+  }
+  .section-card .card-header {
+    background: var(--color-neutral-50);
+    border-bottom: 1px solid var(--color-border-light);
+    padding: var(--space-4) var(--space-5);
+  }
+  .section-card .card-header h2 { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); margin: 0; }
+  .section-card .card-body { padding: var(--space-5); }
+
+  .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4); }
+  .info-item { display: flex; flex-direction: column; gap: var(--space-1); }
+  .info-item label { font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; }
+  .info-item .value { font-size: var(--font-size-sm); color: var(--color-text-primary); }
+  .info-item .value a { color: var(--color-brand); text-decoration: none; }
+  .info-item .value a:hover { text-decoration: underline; }
+
+  .type-details { display: flex; flex-direction: column; gap: var(--space-3); }
+  .detail-row { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3); background: var(--color-neutral-50); border: 1px solid var(--color-border-light); border-radius: var(--radius-md); }
+  .detail-row label { font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; }
+  .detail-row .value { font-size: var(--font-size-sm); color: var(--color-text-primary); }
+  .detail-row .value a { color: var(--color-brand); text-decoration: none; }
+  .detail-row .value a:hover { text-decoration: underline; }
+
+  .timeline { position: relative; padding-left: var(--space-6); }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 6px;
+    bottom: 6px;
+    width: 2px;
+    background: var(--color-border-light);
+  }
+  .timeline-item {
+    position: relative;
+    padding-bottom: var(--space-5);
+    padding-left: 0;
+  }
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: calc(-1 * var(--space-6) + 1px);
+    top: 4px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--color-white);
+    border: 2px solid var(--color-border-strong);
+    z-index: 1;
+  }
+  .timeline-time { font-size: var(--font-size-xs); color: var(--color-text-tertiary); margin-bottom: var(--space-1); }
+  .timeline-title { font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); color: var(--color-text-primary); margin-bottom: var(--space-1); }
+  .timeline-desc { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+
+  .comments-list { display: flex; flex-direction: column; gap: var(--space-3); }
+  .comment-item {
+    padding: var(--space-4);
+    background: var(--color-neutral-50);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-lg);
+  }
+  .comment-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-2); }
+  .comment-author { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
+  .comment-visibility { font-size: var(--font-size-xs); padding: var(--space-1) var(--space-2); background: var(--color-neutral-100); color: var(--color-text-secondary); border-radius: var(--radius-full); margin-left: var(--space-2); }
+  .comment-meta { font-size: var(--font-size-xs); color: var(--color-text-tertiary); }
+  .comment-body { font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 1.6; margin: 0; }
+
+  .actions-bar { display: flex; gap: var(--space-2); flex-wrap: wrap; padding-top: var(--space-4); border-top: 1px solid var(--color-border-light); }
+  .btn { padding: var(--space-2) var(--space-4); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+  .btn i { font-size: 1.1rem; }
+
+  .empty-state { padding: var(--space-8) var(--space-6); text-align: center; }
+  .empty-state p { color: var(--color-text-tertiary); font-size: var(--font-size-sm); margin: 0; }
+
+  .page-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-6);
+  }
+  @media (max-width: 1024px) {
+    .page-grid { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 1000px; margin: 0 auto; padding: var(--space-6) var(--space-8);">
+  <!-- Header -->
+  <div class="detail-header" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: var(--space-3);">
+    <div>
+      <nav aria-label="Breadcrumb" class="detail-breadcrumb">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="{{ url_for('employee.home') }}">Home</a></li>
+          <li class="breadcrumb-item"><a href="{{ url_for('employee.my_requests') }}">My Requests</a></li>
+          <li class="breadcrumb-item active" aria-current="page">{{ request.public_ref }}</li>
+        </ol>
+      </nav>
+      <h1 class="detail-title">{{ request.public_ref }}</h1>
+      <p class="detail-subtitle">{{ request.request_type.value.replace('_', ' ').title() }} Request <span style="margin-left: var(--space-2);">{{ request.created_at.strftime('%b %d, %Y %H:%M') }}</span></p>
+    </div>
+    <div>
+      <span class="badge-status status-{{ request.status.value }}">{{ request.status.value.replace('_', ' ').title() }}</span>
+    </div>
+  </div>
+
+  <!-- Details Grid -->
+  <div class="page-grid mb-6">
+    <!-- Request Info -->
+    <div>
+      <div class="section-card">
+        <div class="card-header"><h2>Request Details</h2></div>
+        <div class="card-body">
+          <div class="info-grid">
+            <div class="info-item"><label>Reference</label><div class="value" style="font-family: var(--font-family-mono);">{{ request.public_ref }}</div></div>
+            <div class="info-item"><label>Type</label><div class="value">{{ request.request_type.value.replace('_', ' ').title() }}</div></div>
+            <div class="info-item"><label>Status</label><div class="value"><span class="badge-status status-{{ request.status.value }}">{{ request.status.value.replace('_', ' ').title() }}</span></div></div>
+            <div class="info-item"><label>Priority</label><div class="value"><span class="badge-status priority-{{ request.priority.value }}">{{ request.priority.value.title() }}</span></div></div>
+            <div class="info-item"><label>Requested For</label><div class="value">{{ request.subject.display_name }}</div></div>
+            <div class="info-item"><label>Requested By</label><div class="value">{{ request.requester.display_name }}</div></div>
+            <div class="info-item"><label>Created</label><div class="value">{{ request.created_at.strftime('%b %d, %Y %H:%M') }}</div></div>
+            <div class="info-item"><label>Updated</label><div class="value">{{ request.updated_at.strftime('%b %d, %Y %H:%M') if request.updated_at else '—' }}</div></div>
+            {% if request.assignee %}
+            <div class="info-item"><label>Assigned To</label><div class="value">{{ request.assignee.display_name }}</div></div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Type-Specific Details -->
+    <div>
+      <div class="section-card">
+        <div class="card-header">
+          <h2>
+            {% if request.request_type.value == 'interpreter' %}Interpreter Details
+            {% elif request.request_type.value == 'accommodation' %}Accommodation Details
+            {% elif request.request_type.value == 'issue' %}Issue Details
+            {% endif %}
+          </h2>
+        </div>
+        <div class="card-body">
+          {% if detail %}
+            {% if request.request_type.value == 'interpreter' %}
+            <div class="type-details">
+              <div class="detail-row"><label>Meeting Title</label><div class="value">{{ detail.meeting_title }}</div></div>
+              <div class="detail-row"><label>Date</label><div class="value">{{ detail.meeting_date.strftime('%b %d, %Y') }}</div></div>
+              <div class="detail-row"><label>Time</label><div class="value">{{ detail.start_time.strftime('%H:%M') }} – {{ detail.end_time.strftime('%H:%M') if detail.end_time else 'TBD' }}</div></div>
+              <div class="detail-row"><label>Duration</label><div class="value">{{ detail.duration_minutes }} minutes</div></div>
+              <div class="detail-row"><label>Mode</label><div class="value">{{ detail.meeting_mode.value.replace('_', ' ').title() }}</div></div>
+              <div class="detail-row"><label>Category</label><div class="value">{{ detail.meeting_category.value.replace('_', ' ').title() }}</div></div>
+              <div class="detail-row"><label>Support Type</label><div class="value">{{ detail.support_type.value.replace('_', ' ').title() }}</div></div>
+
+              {% if detail.meeting_mode.value == 'offline' %}
+              <div class="detail-row"><label>Venue</label><div class="value">{{ detail.venue_building or '—' }}{% if detail.venue_floor_room %}, {{ detail.venue_floor_room }}{% endif %}{% if detail.venue_address %}<br><small style="color: var(--color-text-tertiary);">{{ detail.venue_address }}</small>{% endif %}</div></div>
+              <div class="detail-row"><label>Arrival Instructions</label><div class="value">{{ detail.venue_arrival_instructions or '—' }}</div></div>
+              {% else %}
+              <div class="detail-row"><label>Meeting Link</label><div class="value">{% if detail.meeting_link %}<a href="{{ detail.meeting_link }}" target="_blank" rel="noopener">{{ detail.meeting_link }}</a>{% else %}<span style="color: var(--color-text-tertiary);">Not provided</span>{% endif %}</div></div>
+              {% endif %}
+
+              <div class="detail-row"><label>SG Office</label><div class="value">{{ detail.sg_office.value.replace('_', ' ').title() }}</div></div>
+              <div class="detail-row"><label>Timezone</label><div class="value">{{ detail.timezone }}</div></div>
+
+              {% if detail.agenda %}
+              <div class="detail-row"><label>Agenda</label><div class="value">{{ detail.agenda }}</div></div>
+              {% endif %}
+
+              {% if detail.preparation_notes %}
+              <div class="detail-row"><label>Preparation Notes</label><div class="value">{{ detail.preparation_notes }}</div></div>
+              {% endif %}
+
+              {% if detail.preferred_interpreter_name %}
+              <div class="detail-row"><label>Preferred Interpreter</label><div class="value">{{ detail.preferred_interpreter_name }}</div></div>
+              {% endif %}
+
+              {% if detail.vshesh_approval_ref %}
+              <div class="detail-row"><label>V-Shesh Approval Ref</label><div class="value">{{ detail.vshesh_approval_ref }}</div></div>
+              {% endif %}
+
+              {% if detail.security_approval_ref %}
+              <div class="detail-row"><label>Security Approval Ref</label><div class="value">{{ detail.security_approval_ref }}</div></div>
+              {% endif %}
+
+              {% if detail.assigned_interpreter_name %}
+              <div class="detail-row"><label>Assigned Interpreter</label><div class="value">{{ detail.assigned_interpreter_name }}</div></div>
+              {% endif %}
+            </div>
+
+            {% elif request.request_type.value == 'accommodation' %}
+            <div class="type-details">
+              <div class="detail-row"><label>Category</label><div class="value">{{ detail.category.value.replace('_', ' ').title() }}</div></div>
+              <div class="detail-row"><label>Subcategory</label><div class="value">{{ detail.subcategory.replace('_', ' ').title() }}</div></div>
+              <div class="detail-row"><label>Duration</label><div class="value">{{ detail.duration.value.replace('_', ' ').title() }}</div></div>
+              <div class="detail-row"><label>Description</label><div class="value" style="white-space: pre-wrap;">{{ detail.description }}</div></div>
+
+              {% if detail.justification %}
+              <div class="detail-row"><label>Justification</label><div class="value" style="white-space: pre-wrap;">{{ detail.justification }}</div></div>
+              {% endif %}
+
+              {% if detail.preferred_solution %}
+              <div class="detail-row"><label>Preferred Solution</label><div class="value" style="white-space: pre-wrap;">{{ detail.preferred_solution }}</div></div>
+              {% endif %}
+
+              {% if detail.estimated_cost %}
+              <div class="detail-row"><label>Estimated Cost</label><div class="value">₹{{ detail.estimated_cost }}</div></div>
+              {% endif %}
+
+              {% if detail.vendor_suggestion %}
+              <div class="detail-row"><label>Vendor Suggestion</label><div class="value">{{ detail.vendor_suggestion }}</div></div>
+              {% endif %}
+
+              {% if detail.target_start_date %}
+              <div class="detail-row"><label>Target Start Date</label><div class="value">{{ detail.target_start_date.strftime('%b %d, %Y') }}</div></div>
+              {% endif %}
+
+              {% if detail.target_end_date %}
+              <div class="detail-row"><label>Target End Date</label><div class="value">{{ detail.target_end_date.strftime('%b %d, %Y') }}</div></div>
+              {% endif %}
+
+              {% if detail.urgency_reason %}
+              <div class="detail-row"><label>Urgency Reason</label><div class="value">{{ detail.urgency_reason }}</div></div>
+              {% endif %}
+            </div>
+
+            {% elif request.request_type.value == 'issue' %}
+            <div class="type-details">
+              <div class="detail-row"><label>Category</label><div class="value">{{ detail.category.value.replace('_', ' ').title() }}</div></div>
+              <div class="detail-row"><label>Impact</label><div class="value"><span class="badge-status impact-{{ detail.impact.value }}">{{ detail.impact.value.replace('_', ' ').title() }}</span></div></div>
+              <div class="detail-row"><label>Location</label><div class="value">{{ detail.location or '—' }}</div></div>
+              <div class="detail-row"><label>Description</label><div class="value" style="white-space: pre-wrap;">{{ detail.description }}</div></div>
+
+              {% if detail.steps_to_reproduce %}
+              <div class="detail-row"><label>Steps to Reproduce</label><div class="value" style="white-space: pre-wrap;">{{ detail.steps_to_reproduce }}</div></div>
+              {% endif %}
+
+              {% if detail.suggested_fix %}
+              <div class="detail-row"><label>Suggested Fix</label><div class="value" style="white-space: pre-wrap;">{{ detail.suggested_fix }}</div></div>
+              {% endif %}
+
+              {% if detail.affected_systems %}
+              <div class="detail-row"><label>Affected Systems</label><div class="value">{{ detail.affected_systems }}</div></div>
+              {% endif %}
+
+              {% if detail.workaround %}
+              <div class="detail-row"><label>Workaround</label><div class="value" style="white-space: pre-wrap;">{{ detail.workaround }}</div></div>
+              {% endif %}
+            </div>
+            {% endif %}
+          {% else %}
+          <div class="empty-state"><p>No detail information available.</p></div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Timeline -->
+  <div class="section-card mb-5">
+    <div class="card-header"><h2>Timeline</h2></div>
+    <div class="card-body">
+      {% if request.events %}
+      <div class="timeline">
+        {% for event in request.events|sort(attribute='created_at') %}
+        <div class="timeline-item">
+          <div class="timeline-time">{{ event.created_at.strftime('%b %d, %Y %H:%M') }} by {{ event.actor.display_name if event.actor else 'System' }}</div>
+          <div class="timeline-title">{{ event.action.replace('_', ' ').title() }}</div>
+          {% if event.note %}
+          <div class="timeline-desc">{{ event.note }}</div>
+          {% endif %}
+          {% if event.from_status or event.to_status %}
+          <div class="timeline-desc">
+            {% if event.from_status %}
+            <span class="badge-status" style="background: var(--color-neutral-100); color: var(--color-text-secondary);">{{ event.from_status.value.replace('_', ' ') }}</span>
+            <span style="margin: 0 var(--space-2); color: var(--color-text-tertiary);">→</span>
+            {% endif %}
+            {% if event.to_status %}
+            <span class="badge-status status-{{ event.to_status.value }}">{{ event.to_status.value.replace('_', ' ').title() }}</span>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state"><p>No timeline events.</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Comments -->
+  <div class="section-card mb-5">
+    <div class="card-header"><h2>Comments</h2></div>
+    <div class="card-body">
+      {% if comments %}
+      <div class="comments-list">
+        {% for comment in comments|sort(attribute='created_at', reverse=true) %}
+        <div class="comment-item">
+          <div class="comment-header">
+            <div>
+              <div class="comment-author">{{ comment.author.display_name }}</div>
+              <span class="comment-visibility">{{ comment.visibility.title() }}</span>
+            </div>
+            <div class="comment-meta">{{ comment.created_at.strftime('%b %d, %Y %H:%M') }}</div>
+          </div>
+          <p class="comment-body">{{ comment.body }}</p>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state"><p>No comments.</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions-bar">
+    <a href="{{ url_for('employee.my_requests') }}" class="btn btn-outline-secondary">
+      <i class="bi bi-arrow-left me-1"></i>Back to My Requests
+    </a>
+    {% if request.status.value in ['applied', 'submitted'] and request.request_type.value == 'interpreter' %}
+    <form method="POST" action="{{ url_for('interpreter.cancel', request_id=request.id) }}" style="display: inline;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button type="submit" class="btn btn-outline-danger" onclick="return confirm('Cancel this request?')">
+        <i class="bi bi-x-lg me-1"></i>Cancel Request
+      </button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

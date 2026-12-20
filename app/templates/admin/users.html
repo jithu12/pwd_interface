@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import render_pagination, render_filter_card, empty_state, action_button, badge, breadcrumb, avatar with context %}
+
+{% block title %}User Management — Admin{% endblock %}
+
+{% block content %}
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-header-content">
+      {{ breadcrumb([
+        {'label': 'Home', 'url': url_for('employee.home')},
+        {'label': 'Admin', 'url': url_for('admin.index')},
+        {'label': 'User Management'}
+      ]) }}
+      <h1 class="page-title">User Management</h1>
+      <p class="page-subtitle">Manage system users and their roles</p>
+    </div>
+    <div class="page-header-actions">
+      {{ action_button(url_for('admin.create_user'), 'Add User', variant='primary', icon='plus-lg') }}
+    </div>
+  </div>
+
+  <!-- Filters -->
+  {{ render_filter_card({
+    'form_attrs': 'method="GET"',
+    'fields': [
+      {'type': 'search', 'name': 'search', 'label': 'Search', 'placeholder': 'Name, email, employee ID', 'value': search, 'col': 'col-md-4'},
+      {'type': 'select', 'name': 'role', 'label': 'Role', 'options': roles, 'value': role_filter, 'col': 'col-md-2', 'option_value': 'name', 'option_label': 'name', 'empty_label': 'All Roles'},
+      {'type': 'select', 'name': 'team', 'label': 'Team', 'options': teams, 'value': team_filter, 'col': 'col-md-2', 'option_value': 'id', 'option_label': 'name', 'empty_label': 'All Teams'},
+      {'type': 'select', 'name': 'status', 'label': 'Status', 'options': [{'value': 'active', 'label': 'Active'}, {'value': 'inactive', 'label': 'Inactive'}], 'value': status_filter, 'col': 'col-md-2'},
+    ],
+    'actions': [
+      {'type': 'submit', 'label': '<svg class="icon" aria-hidden="true"><use xlink:href="#icon-search"></use></svg>Filter', 'class': 'btn btn-primary', 'col': 'col-md-2'},
+      {'type': 'link', 'url': url_for('admin.users'), 'label': 'Clear', 'class': 'btn btn-outline-secondary', 'col': 'col-md-2'},
+    ]
+  }) }}
+
+  <!-- Users Table -->
+  <div class="card">
+    <div class="card-body p-0">
+      {% if users.items %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th style="width: 240px;">User</th>
+              <th>Job Title</th>
+              <th>Department</th>
+              <th>Office</th>
+              <th>Roles</th>
+              <th style="width: 100px;">Status</th>
+              <th style="width: 150px;">Last Login</th>
+              <th class="text-end" style="width: 130px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for user in users.items %}
+            <tr>
+              <td>
+                <div class="d-flex align-center gap-3">
+                  {{ avatar(user, size='sm') }}
+                  <div style="min-width: 0;">
+                    <div class="fw-medium">{{ user.display_name }}</div>
+                    <div class="text-xs text-tertiary truncate">{{ user.email }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>{{ user.job_title or '—' }}</td>
+              <td>{{ user.department or '—' }}</td>
+              <td class="text-capitalize">{{ user.sg_office or '—' }}</td>
+              <td>
+                <div class="d-flex flex-wrap gap-1">
+                  {% for ur in user.user_roles %}
+                    {% if ur.is_active %}
+                    <span class="badge badge-outline-primary">{{ ur.role.name.replace('_', ' ') }}</span>
+                    {% endif %}
+                  {% else %}
+                    <span class="text-muted small">No roles</span>
+                  {% endfor %}
+                </div>
+              </td>
+              <td>
+                {% if user.is_active %}
+                <span class="badge badge-success">Active</span>
+                {% else %}
+                <span class="badge badge-secondary">Inactive</span>
+                {% endif %}
+              </td>
+              <td class="text-muted small text-nowrap">{{ user.last_login_at.strftime('%Y-%m-%d %H:%M') if user.last_login_at else 'Never' }}</td>
+              <td class="text-end">
+                <div class="btn-group btn-group-sm">
+                  <a href="{{ url_for('admin.user_detail', user_id=user.id) }}" class="btn btn-sm btn-icon btn-outline-primary" title="View" aria-label="View {{ user.display_name }}">
+                    <svg class="icon" aria-hidden="true"><use xlink:href="#icon-eye"></use></svg>
+                  </a>
+                  <a href="{{ url_for('admin.edit_user', user_id=user.id) }}" class="btn btn-sm btn-icon btn-outline-secondary" title="Edit" aria-label="Edit {{ user.display_name }}">
+                    <svg class="icon" aria-hidden="true"><use xlink:href="#icon-pencil"></use></svg>
+                  </a>
+                  <form method="POST" action="{{ url_for('admin.toggle_user', user_id=user.id) }}" class="d-inline" onsubmit="return confirm('Are you sure you want to {{ 'deactivate' if user.is_active else 'activate' }} this user?')">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <button type="submit" class="btn btn-sm btn-icon btn-outline-{{ 'warning' if user.is_active else 'success' }}" title="{{ 'Deactivate' if user.is_active else 'Activate' }}" aria-label="{{ 'Deactivate' if user.is_active else 'Activate' }} {{ user.display_name }}">
+                      <svg class="icon" aria-hidden="true"><use xlink:href="#icon-{{ 'person-x' if user.is_active else 'person-check' }}"></use></svg>
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card-footer border-top">
+        {{ render_pagination(users, 'admin.users', {'search': search, 'role': role_filter, 'team': team_filter, 'status': status_filter}) }}
+      </div>
+      {% else %}
+        {{ empty_state('bi-people', 'No users found', 'Try adjusting your filters or add a new user.', url_for('admin.create_user'), 'Add User') }}
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

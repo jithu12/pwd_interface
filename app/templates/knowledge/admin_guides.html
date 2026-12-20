@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import empty_state, action_button with context %}
+
+{% block title %}Manage Guides{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 1200px; margin: 0 auto; padding: var(--space-6) var(--space-8);">
+  <div class="page-header">
+    <div class="page-header-content">
+      <h1 class="page-title">Manage Guides</h1>
+    </div>
+    <div class="page-header-actions">
+      {{ action_button(url_for('knowledge.admin_create_guide'), 'New Guide', variant='primary', icon='plus-lg') }}
+    </div>
+  </div>
+
+  {% if guides %}
+  <div class="card border-medium rounded-xl overflow-hidden">
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Slug</th>
+            <th>Category</th>
+            <th>Published</th>
+            <th>Author</th>
+            <th>Created</th>
+            <th class="text-end" style="width: 180px;"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for guide in guides %}
+          <tr>
+            <td>{{ guide.title }}</td>
+            <td class="text-mono text-xs">{{ guide.slug }}</td>
+            <td><span class="badge bg-neutral-100 text-secondary text-xs fw-medium px-2 py-1 rounded-full text-capitalize">{{ guide.category.title() }}</span></td>
+            <td>
+              {% if guide.is_published %}
+              <span class="badge bg-success-100 text-success text-xs fw-medium px-2 py-1 rounded-full text-capitalize">Published</span>
+              {% else %}
+              <span class="badge bg-neutral-100 text-secondary text-xs fw-medium px-2 py-1 rounded-full text-capitalize">Draft</span>
+              {% endif %}
+            </td>
+            <td>{{ guide.owner.display_name if guide.owner else '—' }}</td>
+            <td>{{ guide.created_at.strftime('%Y-%m-%d') }}</td>
+            <td class="text-end">
+              <div class="d-flex gap-1 justify-content-end">
+                <a href="{{ url_for('knowledge.admin_edit_guide', guide_id=guide.id) }}" class="btn btn-sm btn-outline-secondary" aria-label="Edit {{ guide.title }}">Edit</a>
+                <a href="{{ url_for('knowledge.guide_detail', slug=guide.slug) }}" class="btn btn-sm btn-outline-primary" target="_blank" aria-label="View {{ guide.title }}">View</a>
+                <form method="post" action="{{ url_for('knowledge.admin_delete_guide', guide_id=guide.id) }}" style="display: inline;" onsubmit="return confirm('Delete this guide? This action cannot be undone.')">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Delete {{ guide.title }}">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <div class="card border-medium rounded-xl overflow-hidden bg-neutral-0">
+    <div class="card-body text-center py-10 px-6">
+      {{ empty_state('book', 'No guides yet', 'Create your first accessibility guide to get started.', url_for('knowledge.admin_create_guide'), 'Create First Guide', 'large') }}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

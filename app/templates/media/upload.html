@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import action_button, breadcrumb, empty_state with context %}
+
+{% block title %}Upload Video — Accessibility Hub{% endblock %}
+
+{% block extra_css %}
+<style>
+  .drop-zone {
+    border: 2px dashed var(--color-border-medium);
+    border-radius: var(--radius-xl);
+    padding: var(--space-8) var(--space-6);
+    text-align: center;
+    transition: all var(--transition-fast);
+    cursor: pointer;
+    background: var(--color-bg-page);
+  }
+  .drop-zone:hover,
+  .drop-zone.dragover {
+    border-color: var(--color-brand);
+    background: var(--color-brand-light);
+  }
+  .drop-zone input[type="file"] { display: none; }
+  .drop-zone-icon { font-size: 3rem; color: var(--color-text-tertiary); margin-bottom: var(--space-3); }
+  .drop-zone-text { font-size: var(--font-size-md); color: var(--color-text-secondary); margin-bottom: var(--space-1); }
+  .drop-zone-hint { font-size: var(--font-size-sm); color: var(--color-text-muted); }
+  .file-preview { display: none; margin-top: var(--space-4); padding: var(--space-4); background: var(--color-bg-card); border: 1px solid var(--color-border-light); border-radius: var(--radius-lg); text-align: left; }
+  .file-preview.visible { display: block; }
+  .file-preview-info { display: flex; align-items: center; gap: var(--space-3); }
+  .file-preview-icon { font-size: 2rem; color: var(--color-brand); }
+  .file-preview-details { flex: 1; }
+  .file-preview-name { font-weight: var(--font-weight-medium); }
+  .file-preview-size { font-size: var(--font-size-sm); color: var(--color-text-tertiary); }
+  .file-preview-remove { color: var(--color-text-muted); }
+  .file-preview-remove:hover { color: var(--color-danger); }
+  .form-section { margin-bottom: var(--space-6); padding-bottom: var(--space-6); border-bottom: 1px solid var(--color-border-light); }
+  .form-section:last-of-type { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .form-section-title { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: var(--space-4); }
+</style>
+{% endblock %}
+
+{% block content %}
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-header-content">
+      {{ breadcrumb([
+        {'label': 'Home', 'url': url_for('employee.home')},
+        {'label': 'Media Library', 'url': url_for('media.library')},
+        {'label': 'Upload Video'}
+      ]) }}
+      <h1 class="page-title">Upload Video</h1>
+      <p class="page-subtitle">Add a new video to the media library. Maximum file size: {{ max_size_mb }}MB.</p>
+    </div>
+    <div class="page-header-actions">
+      {{ action_button(url_for('media.library'), 'Back to Library', variant='outline-secondary', icon='arrow-left') }}
+    </div>
+  </div>
+
+  <form method="POST" enctype="multipart/form-data" class="needs-validation" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+    <!-- File Upload Section -->
+    <div class="card section-card mb-5">
+      <div class="card-body">
+        <div class="form-section">
+          <div class="form-section-title">Video File</div>
+          <div class="drop-zone" id="dropZone" tabindex="0" role="button" aria-label="Drop zone for video upload">
+            <input type="file" id="videoFile" name="file" accept="video/mp4,video/webm,video/ogg" required aria-describedby="fileHelp">
+            <div class="drop-zone-icon"><svg class="icon" style="width: 48px; height: 48px;" aria-hidden="true"><use xlink:href="#icon-cloud-upload"></use></svg></div>
+            <div class="drop-zone-text">Drag & drop a video file here, or click to browse</div>
+            <div class="drop-zone-hint" id="fileHelp">Supported formats: MP4, WebM, OGG · Max size: {{ max_size_mb }}MB</div>
+          </div>
+          <div class="file-preview" id="filePreview">
+            <div class="file-preview-info">
+              <svg class="file-preview-icon" aria-hidden="true"><use xlink:href="#icon-file-earmark-play"></use></svg>
+              <div class="file-preview-details">
+                <div class="file-preview-name" id="previewName"></div>
+                <div class="file-preview-size" id="previewSize"></div>
+              </div>
+              <button type="button" class="btn btn-sm btn-ghost file-preview-remove" id="removeFile" aria-label="Remove file">
+                <svg class="icon" aria-hidden="true"><use xlink:href="#icon-x-lg"></use></svg>
+              </button>
+            </div>
+          </div>
+          <div class="form-text mt-2">Generated filename will be: <code id="generatedFilename" style="display: none;"></code></div>
+          <div class="invalid-feedback" id="fileError">Please select a valid video file.</div>
+        </div>
+
+        <!-- Metadata Section -->
+        <div class="form-section">
+          <div class="form-section-title">Metadata</div>
+          <div class="form-grid form-grid-2">
+            <div class="form-group">
+              <label for="title" class="form-label">Title (optional)</label>
+              <input type="text" class="form-control" id="title" name="title" placeholder="Video title">
+              <div class="form-text">Leave blank to use original filename</div>
+            </div>
+            <div class="form-group">
+              <label for="video_category" class="form-label">Video Category</label>
+              <select class="form-select" id="video_category" name="video_category">
+                <option value="general">General</option>
+                <optgroup label="Accessibility Toolkit">
+                  <option value="toolkit_teams">Teams</option>
+                  <option value="toolkit_windows">Windows</option>
+                  <option value="toolkit_m365">Microsoft 365</option>
+                  <option value="toolkit_everyday">Everyday Tools</option>
+                </optgroup>
+                <option value="interpreter">Interpreter / V-Shesh</option>
+                <option value="isl_basics">ISL Basics</option>
+                <option value="accessibility_checker">Accessibility Checker</option>
+              </select>
+              <div class="form-text">Select where this video will appear</div>
+            </div>
+            <div class="form-group">
+              <label for="is_published" class="form-label">Publication Status</label>
+              <select class="form-select" id="is_published" name="is_published">
+                <option value="0">No - Keep as draft</option>
+                <option value="1">Yes - Publish immediately</option>
+              </select>
+            </div>
+            <div class="form-group form-group-full">
+              <label for="description" class="form-label">Description (optional)</label>
+              <textarea class="form-control" id="description" name="description" placeholder="Video description" rows="3" style="height: 100px;"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="actions-bar">
+      <a href="{{ url_for('media.library') }}" class="btn btn-outline-secondary">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-arrow-left"></use></svg>
+        Cancel
+      </a>
+      <button type="submit" class="btn btn-primary" id="submitBtn" disabled>
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-upload"></use></svg>
+        Upload Video
+      </button>
+    </div>
+  </form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function() {
+    'use strict';
+
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('videoFile');
+    const filePreview = document.getElementById('filePreview');
+    const previewName = document.getElementById('previewName');
+    const previewSize = document.getElementById('previewSize');
+    const removeFileBtn = document.getElementById('removeFile');
+    const submitBtn = document.getElementById('submitBtn');
+    const generatedFilename = document.getElementById('generatedFilename');
+    const fileError = document.getElementById('fileError');
+
+    const ALLOWED_TYPES = ['video/mp4', 'video/webm', 'video/ogg'];
+    const MAX_SIZE = {{ max_size_mb }} * 1024 * 1024;
+
+    function formatBytes(bytes) {
+      if (bytes === 0) return '0 Bytes';
+      const k = 1024;
+      const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    function generatePreviewFilename(originalName) {
+      const now = new Date();
+      const pad = n => n.toString().padStart(2, '0');
+      const base = now.getFullYear().toString() +
+                   pad(now.getMonth() + 1) +
+                   pad(now.getDate()) + '_' +
+                   pad(now.getHours()) +
+                   pad(now.getMinutes()) +
+                   pad(now.getSeconds());
+      const ext = originalName.split('.').pop().toLowerCase();
+      return `${base}.${ext}`;
+    }
+
+    function updatePreview(file) {
+      if (!file) {
+        filePreview.classList.remove('visible');
+        submitBtn.disabled = true;
+        generatedFilename.style.display = 'none';
+        fileError.style.display = 'none';
+        return;
+      }
+
+      if (!ALLOWED_TYPES.includes(file.type)) {
+        fileError.textContent = 'Invalid file type. Allowed: MP4, WebM, OGG.';
+        fileError.style.display = 'block';
+        submitBtn.disabled = true;
+        return;
+      }
+
+      if (file.size > MAX_SIZE) {
+        fileError.textContent = `File too large. Maximum size: {{ max_size_mb }}MB.`;
+        fileError.style.display = 'block';
+        submitBtn.disabled = true;
+        return;
+      }
+
+      fileError.style.display = 'none';
+      previewName.textContent = file.name;
+      previewSize.textContent = formatBytes(file.size);
+      filePreview.classList.add('visible');
+      submitBtn.disabled = false;
+
+      // Show generated filename
+      generatedFilename.textContent = generatePreviewFilename(file.name);
+      generatedFilename.style.display = 'inline';
+    }
+
+    function clearPreview() {
+      fileInput.value = '';
+      updatePreview(null);
+      dropZone.classList.remove('dragover');
+    }
+
+    // Drag and drop events
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+      dropZone.addEventListener(eventName, preventDefaults, false);
+    });
+
+    function preventDefaults(e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+      dropZone.addEventListener(eventName, () => dropZone.classList.add('dragover'), false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+      dropZone.addEventListener(eventName, () => dropZone.classList.remove('dragover'), false);
+    });
+
+    dropZone.addEventListener('drop', e => {
+      const files = e.dataTransfer.files;
+      if (files.length) {
+        fileInput.files = files;
+        updatePreview(files[0]);
+      }
+    }, false);
+
+    // Click to browse
+    dropZone.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+
+    // File input change
+    fileInput.addEventListener('change', e => {
+      if (e.target.files.length) {
+        updatePreview(e.target.files[0]);
+      } else {
+        clearPreview();
+      }
+    });
+
+    // Remove file
+    removeFileBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      clearPreview();
+    });
+
+    // Form validation
+    const form = document.querySelector('form');
+    form.addEventListener('submit', e => {
+      if (!fileInput.files.length) {
+        e.preventDefault();
+        fileError.textContent = 'Please select a video file.';
+        fileError.style.display = 'block';
+        dropZone.classList.add('dragover');
+        setTimeout(() => dropZone.classList.remove('dragover'), 2000);
+      }
+    });
+  })();
+</script>
+{% endblock %}

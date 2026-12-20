@@ -1,0 +1,354 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import action_button with context %}
+
+{% block title %}Request Interpreter{% endblock %}
+
+{% block content %}
+<div class="page-container" style="max-width: 900px;">
+  <div class="page-header">
+    <div class="page-header-content">
+      <h1 class="page-title mb-0">Request Interpreter</h1>
+    </div>
+    <div class="page-header-actions">
+      {{ action_button(url_for('interpreter.index'), 'Back to List', variant='outline-secondary', icon='arrow-left') }}
+    </div>
+  </div>
+
+  <div class="card border-medium rounded-xl overflow-hidden">
+    <div class="card-body">
+      <form method="post" novalidate id="interpreterForm">
+        {{ form.hidden_tag() }}
+
+        <!-- Subject Selection (for managers booking on behalf) -->
+        {% if can_book_on_behalf %}
+        <div class="form-section mb-6 pb-6 border-bottom border-light">
+          <h5 class="section-title text-md fw-semibold text-primary mb-4 d-flex align-items-center gap-2">
+            <svg class="icon" aria-hidden="true"><use xlink:href="#icon-person-badge"></use></svg>Who is this request for?
+          </h5>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="booking_for" id="booking_self" value="self" checked>
+                <label class="form-check-label" for="booking_self">
+                  <strong>Myself</strong> <span class="text-muted">({{ current_user.display_name }})</span>
+                </label>
+              </div>
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="booking_for" id="booking_other" value="other">
+                <label class="form-check-label" for="booking_other">
+                  <strong>Team member</strong>
+                </label>
+              </div>
+            </div>
+            <div class="col-md-6" id="teamMemberSelect" style="display: none;">
+              <label for="subjectSelect" class="form-label text-sm fw-semibold text-primary mb-2">Select Team Member</label>
+              {% if team_members %}
+              <select class="form-select" id="subjectSelect" name="subject_id" disabled>
+                <option value="">Select a team member</option>
+                {% for member in team_members %}
+                <option value="{{ member.id }}">{{ member.display_name }} ({{ member.job_title or member.email }})</option>
+                {% endfor %}
+              </select>
+              {% else %}
+              <div class="text-sm text-secondary p-3 rounded bg-neutral-50 border border-light">
+                No employees are assigned to you yet. Ask an Admin to add members under <strong>Admin Panel → Teams</strong> or <strong>Buddy Assignments</strong>.
+              </div>
+              <select class="form-select d-none" id="subjectSelect" name="subject_id" disabled></select>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        {% else %}
+        <input type="hidden" name="subject_id" value="{{ current_user.id }}">
+        {% endif %}
+
+        <!-- Meeting Basics -->
+        <div class="form-section mb-6 pb-6 border-bottom border-light">
+          <h5 class="section-title text-md fw-semibold text-primary mb-4 d-flex align-items-center gap-2">
+            <svg class="icon" aria-hidden="true"><use xlink:href="#icon-calendar-event"></use></svg>Meeting Details
+          </h5>
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="{{ form.sg_office.id }}" class="form-label text-sm fw-semibold text-primary mb-2">{{ form.sg_office.label }}</label>
+              {{ form.sg_office(class="form-select" + (" is-invalid" if form.sg_office.errors else ""), aria_required="true") }}
+              {% if form.sg_office.errors %}
+              <div class="form-error text-xs text-danger mt-1">{{ form.sg_office.errors[0] }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label for="{{ form.meeting_mode.id }}" class="form-label text-sm fw-semibold text-primary mb-2">{{ form.meeting_mode.label }}</label>
+              {{ form.meeting_mode(class="form-select" + (" is-invalid" if form.meeting_mode.errors else ""), aria_required="true", id="meetingModeSelect") }}
+              {% if form.meeting_mode.errors %}
+              <div class="form-error text-xs text-danger mt-1">{{ form.meeting_mode.errors[0] }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-12">
+              <label for="{{ form.meeting_title.id }}" class="form-label text-sm fw-semibold text-primary mb-2">{{ form.meeting_title.label }}</label>
+              {{ form.meeting_title(class="form-control" + (" is-invalid" if form.meeting_title.errors else ""), aria_required="true") }}
+              {% if form.meeting_title.errors %}
+              <div class="form-error text-xs text-danger mt-1">{{ form.meeting_title.errors[0] }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-md-4">
+              <label for="{{ form.meeting_date.id }}" class="form-label text-sm fw-semibold text-primary mb-2">{{ form.meeting_date.label }} <span class="text-danger">*</span></label>
+              {{ form.meeting_date(class="form-control" + (" is-invalid" if form.meeting_date.errors else ""), aria_required="true", min=(today + timedelta(days=5)).strftime('%Y-%m-%d') if today else '') }}
+              {% if form.meeting_date.errors %}
+              <div class="form-error text-xs text-danger mt-1">{{ form.meeting_date.errors[0] }}</div>
+              {% endif %}
+              <div class="form-hint text-xs text-tertiary mt-1">Must be at least 4 calendar days in advance</div>
+            </div>
+
+            <div class="col-md-4">
+              <label for="{{ form.start_time.id }}" class="form-label text-sm fw-semibold text-primary mb-2">{{ form.start_time.label }}</label>
+              {{ form.start_time(class="form-control" + (" is-invalid" if form.start_time.errors else ""), aria_required="true") }}
+              {% if form.start_time.errors %}
+              <div class="form-error text-xs text-danger mt-1">{{ form.start_time.errors[0] }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-md-4">
+              <label for="{{ form.end_time.id }}" class="form-label text-sm fw-semibold text-primary mb-2">{{ form.end_time.label }}</label>
+              {{ form.end_time(class="form-control" + (" is-invalid" if form.end_time.errors else "")) }}
+              {% if form.end_time.errors %}
+              <div class="form-error text-xs text-danger mt-1">{{ form.end_time.errors[0] }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-md-4">
+              <label for="{{ form.duration_minutes.id }}" class="form-label text-sm fw-semibold text-primary mb-2">{{ form.duration_minutes.label }}</label>
+              {{ form.duration_minutes(class="form-control", readonly=true) }}
+              <div class="form-hint text-xs text-tertiary mt-1">Auto-calculated from start/end time</div>
+            </div>
+
+            <div class="col-md-4">
+              <label for="{{ form.timezone.id }}" class="form-label text-sm fw-semibold text-primary mb-2">{{ form.timezone.label }}</label>
+              {{ form.timezone(class="form-control" + (" is-invalid" if form.timezone.errors else ""), aria_required="true") }}
+            </div>
+
+            <div class="col-md-4">
+              <label for="{{ form.meeting_category.id }}" class="form-label text-sm fw-semibold text-primary mb-2">{{ form.meeting_category.label }}</label>
+              {{ form.meeting_category(class="form-select" + (" is-invalid" if form.meeting_category.errors else ""), aria_required="true") }}
+              {% if form.meeting_category.errors %}
+              <div class="form-error text-xs text-danger mt-1">{{ form.meeting_category.errors[0] }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-md-4">
+              <label for="{{ form.support_type.id }}" class="form-label text-sm fw-semibold text-primary mb-2">{{ form.support_type.label }}</label>
+              {{ form.support_type(class="form-select" + (" is-invalid" if form.support_type.errors else ""), aria_required="true") }}
+              {% if form.support_type.errors %}
+              <div class="form-error text-xs text-danger mt-1">{{ form.support_type.errors[0] }}</div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Online Meeting Fields -->
+        <div class="form-section online-fields d-none" id="onlineFields" style="animation: fadeIn 0.2s ease;">
+          <h5 class="section-title text-md fw-semibold text-primary mb-4 d-flex align-items-center gap-2">
+            <svg class="icon" aria-hidden="true"><use xlink:href="#icon-camera-video"></use></svg>Online Meeting Details
+          </h5>
+          <div class="row g-3">
+            <div class="col-12">
+              <label for="{{ form.meeting_link.id }}" class="form-label text-sm fw-semibold text-primary mb-2">{{ form.meeting_link.label }} <span class="text-danger">*</span></label>
+              {{ form.meeting_link(class="form-control" + (" is-invalid" if form.meeting_link.errors else ""), aria_required="true") }}
+              {% if form.meeting_link.errors %}
+              <div class="form-error text-xs text-danger mt-1">{{ form.meeting_link.errors[0] }}</div>
+              {% endif %}
+              <div class="form-hint text-xs text-tertiary mt-1">Microsoft Teams or Zoom meeting link</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Offline Meeting Fields -->
+        <div class="form-section venue-fields d-none" id="venueFields" style="animation: fadeIn 0.2s ease;">
+          <h5 class="section-title text-md fw-semibold text-primary mb-4 d-flex align-items-center gap-2">
+            <svg class="icon" aria-hidden="true"><use xlink:href="#icon-geo-alt"></use></svg>Offline Meeting Venue Details
+          </h5>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="{{ form.venue_building.id }}" class="form-label text-sm fw-semibold text-primary mb-2">{{ form.venue_building.label }} <span class="text-danger">*</span></label>
+              {{ form.venue_building(class="form-control" + (" is-invalid" if form.venue_building.errors else ""), aria_required="true") }}
+              {% if form.venue_building.errors %}
+              <div class="form-error text-xs text-danger mt-1">{{ form.venue_building.errors[0] }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label for="{{ form.venue_floor_room.id }}" class="form-label text-sm fw-semibold text-primary mb-2">{{ form.venue_floor_room.label }} <span class="text-danger">*</span></label>
+              {{ form.venue_floor_room(class="form-control" + (" is-invalid" if form.venue_floor_room.errors else ""), aria_required="true") }}
+              {% if form.venue_floor_room.errors %}
+              <div class="form-error text-xs text-danger mt-1">{{ form.venue_floor_room.errors[0] }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-12">
+              <label for="{{ form.venue_address.id }}" class="form-label text-sm fw-semibold text-primary mb-2">{{ form.venue_address.label }} <span class="text-danger">*</span></label>
+              {{ form.venue_address(class="form-control" + (" is-invalid" if form.venue_address.errors else ""), aria_required="true", rows="2") }}
+              {% if form.venue_address.errors %}
+              <div class="form-error text-xs text-danger mt-1">{{ form.venue_address.errors[0] }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-12">
+              <label for="{{ form.venue_arrival_instructions.id }}" class="form-label text-sm fw-semibold text-primary mb-2">{{ form.venue_arrival_instructions.label }}</label>
+              {{ form.venue_arrival_instructions(class="form-control", rows="2") }}
+              <div class="form-hint text-xs text-tertiary mt-1">Instructions for interpreter arrival (gate entry, reception contact, etc.)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optional Preparation -->
+        <div class="form-section">
+          <h5 class="section-title text-md fw-semibold text-primary mb-4 d-flex align-items-center gap-2">
+            <svg class="icon" aria-hidden="true"><use xlink:href="#icon-journal-text"></use></svg>Preparation (Optional)
+          </h5>
+          <div class="row g-3">
+            <div class="col-12">
+              <label for="{{ form.agenda.id }}" class="form-label text-sm fw-semibold text-primary mb-2">{{ form.agenda.label }}</label>
+              {{ form.agenda(class="form-control", rows="3") }}
+              <div class="form-hint text-xs text-tertiary mt-1">Key topics to help the interpreter prepare</div>
+            </div>
+
+            <div class="col-12">
+              <label for="{{ form.preparation_notes.id }}" class="form-label text-sm fw-semibold text-primary mb-2">{{ form.preparation_notes.label }}</label>
+              {{ form.preparation_notes(class="form-control", rows="2") }}
+              <div class="form-hint text-xs text-tertiary mt-1">Special terminology, participant names, acronyms, etc.</div>
+            </div>
+
+            <div class="col-md-6">
+              <label for="{{ form.preferred_interpreter_name.id }}" class="form-label text-sm fw-semibold text-primary mb-2">{{ form.preferred_interpreter_name.label }}</label>
+              {{ form.preferred_interpreter_name(class="form-control") }}
+              <div class="form-hint text-xs text-tertiary mt-1">If you have a preferred interpreter from past bookings</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Submit -->
+        <div class="d-flex gap-2 flex-wrap mt-4 pt-4 border-top">
+          <button type="submit" class="btn btn-primary btn-lg">
+            <svg class="icon" aria-hidden="true"><use xlink:href="#icon-send"></use></svg>Submit Request
+          </button>
+          <a href="{{ url_for('interpreter.index') }}" class="btn btn-outline-secondary btn-lg">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function() {
+    'use strict';
+
+    // Helper to show/hide fields based on meeting mode
+    function updateModeFields() {
+      const mode = document.getElementById('meetingModeSelect').value;
+      const onlineFields = document.getElementById('onlineFields');
+      const venueFields = document.getElementById('venueFields');
+
+      if (mode === 'online') {
+        onlineFields.classList.remove('d-none');
+        venueFields.classList.add('d-none');
+        // Make online fields required
+        document.getElementById('meeting_link').required = true;
+        // Remove required from venue fields
+        ['venue_building', 'venue_address', 'venue_floor_room'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.required = false;
+        });
+      } else if (mode === 'offline') {
+        venueFields.classList.remove('d-none');
+        onlineFields.classList.add('d-none');
+        // Make venue fields required
+        ['venue_building', 'venue_address', 'venue_floor_room'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.required = true;
+        });
+        // Remove required from online fields
+        document.getElementById('meeting_link').required = false;
+      } else {
+        onlineFields.classList.add('d-none');
+        venueFields.classList.add('d-none');
+      }
+    }
+
+    // Auto-calculate duration
+    function updateDuration() {
+      const start = document.getElementById('start_time').value;
+      const end = document.getElementById('end_time').value;
+      const dur = document.getElementById('duration_minutes');
+
+      if (start && end) {
+        const [sh, sm] = start.split(':').map(Number);
+        const [eh, em] = end.split(':').map(Number);
+        const startMin = sh * 60 + sm;
+        const endMin = eh * 60 + em;
+        if (endMin > startMin) {
+          dur.value = endMin - startMin;
+        }
+      }
+    }
+
+    // Booking for self/other toggle
+    function setupBookingToggle() {
+      const selfRadio = document.getElementById('booking_self');
+      const otherRadio = document.getElementById('booking_other');
+      const teamSelect = document.getElementById('teamMemberSelect');
+      const subjectSelect = document.getElementById('subjectSelect');
+      const subjectIdInput = document.querySelector('input[name="subject_id"]');
+
+      if (!selfRadio || !otherRadio) return;
+
+      function updateBooking() {
+        if (otherRadio.checked) {
+          teamSelect.style.display = 'block';
+          subjectSelect.disabled = false;
+          subjectSelect.required = subjectSelect.options.length > 1;
+          if (subjectIdInput) subjectIdInput.disabled = true;
+        } else {
+          teamSelect.style.display = 'none';
+          subjectSelect.disabled = true;
+          subjectSelect.required = false;
+          subjectSelect.value = '';
+          if (subjectIdInput) subjectIdInput.disabled = false;
+        }
+      }
+
+      selfRadio.addEventListener('change', updateBooking);
+      otherRadio.addEventListener('change', updateBooking);
+    }
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function() {
+      updateModeFields();
+      setupBookingToggle();
+
+      // Event listeners
+      document.getElementById('meetingModeSelect').addEventListener('change', updateModeFields);
+      document.getElementById('start_time').addEventListener('change', updateDuration);
+      document.getElementById('end_time').addEventListener('change', updateDuration);
+
+      // Form validation
+      const form = document.getElementById('interpreterForm');
+      if (form) {
+        form.addEventListener('submit', function(e) {
+          if (!form.checkValidity()) {
+            e.preventDefault();
+            e.stopPropagation();
+            // Focus first invalid field
+            const firstInvalid = form.querySelector(':invalid');
+            if (firstInvalid) firstInvalid.focus();
+          }
+          form.classList.add('was-validated');
+        });
+      }
+    });
+  })();
+</script>
+{% endblock %}

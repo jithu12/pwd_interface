@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import badge, status_badge, empty_state %}
+
+{% block title %}My Requests — Accessibility Hub{% endblock %}
+
+{% block content %}
+<div class="page-container">
+  <header class="mb-6">
+    <h1 class="page-title">My Requests</h1>
+    <p class="page-subtitle">View and manage all your accessibility requests</p>
+  </header>
+
+  <!-- Filters & Actions -->
+  <div class="card filter-card mb-6">
+    <div class="card-body">
+      <form method="get" class="filter-form d-flex flex-wrap gap-3 align-items-end">
+        <div class="filter-group" style="flex: 1; min-width: 180px;">
+          <label for="status" class="form-label">Filter by Status</label>
+          <select name="status" id="status" class="form-select" onchange="this.form.submit()">
+            <option value="">All Statuses</option>
+            <optgroup label="Interpreter">
+              <option value="APPLIED" {% if status_filter == 'APPLIED' %}selected{% endif %}>Applied</option>
+              <option value="SUBMITTED" {% if status_filter == 'SUBMITTED' %}selected{% endif %}>Submitted to V-Shesh</option>
+              <option value="APPROVED" {% if status_filter == 'APPROVED' %}selected{% endif %}>V-Shesh Approved</option>
+              <option value="GATE_PASS_PENDING" {% if status_filter == 'GATE_PASS_PENDING' %}selected{% endif %}>Gate Pass Pending</option>
+              <option value="ASSIGNED" {% if status_filter == 'ASSIGNED' %}selected{% endif %}>Interpreter Assigned</option>
+              <option value="CONFIRMED" {% if status_filter == 'CONFIRMED' %}selected{% endif %}>Confirmed</option>
+              <option value="COMPLETED" {% if status_filter == 'COMPLETED' %}selected{% endif %}>Completed</option>
+              <option value="CANCELLED" {% if status_filter == 'CANCELLED' %}selected{% endif %}>Cancelled</option>
+            </optgroup>
+            <optgroup label="Accommodation">
+              <option value="IN_REVIEW" {% if status_filter == 'IN_REVIEW' %}selected{% endif %}>In Review</option>
+              <option value="NEEDS_INFORMATION" {% if status_filter == 'NEEDS_INFORMATION' %}selected{% endif %}>Needs Information</option>
+              <option value="APPROVED" {% if status_filter == 'APPROVED' %}selected{% endif %}>Approved</option>
+              <option value="DECLINED" {% if status_filter == 'DECLINED' %}selected{% endif %}>Declined</option>
+            </optgroup>
+            <optgroup label="Issues">
+              <option value="REPORTED" {% if status_filter == 'REPORTED' %}selected{% endif %}>Reported</option>
+              <option value="TRIAGED" {% if status_filter == 'TRIAGED' %}selected{% endif %}>Triaged</option>
+              <option value="ASSIGNED" {% if status_filter == 'ASSIGNED' %}selected{% endif %}>Assigned</option>
+              <option value="IN_PROGRESS" {% if status_filter == 'IN_PROGRESS' %}selected{% endif %}>In Progress</option>
+              <option value="RESOLVED" {% if status_filter == 'RESOLVED' %}selected{% endif %}>Resolved</option>
+              <option value="VERIFIED" {% if status_filter == 'VERIFIED' %}selected{% endif %}>Verified</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="filter-group" style="flex: 1; min-width: 180px;">
+          <label for="type" class="form-label">Filter by Type</label>
+          <select name="type" id="type" class="form-select" onchange="this.form.submit()">
+            <option value="">All Types</option>
+            <option value="INTERPRETER" {% if type_filter == 'INTERPRETER' %}selected{% endif %}>Interpreter</option>
+            <option value="ACCOMMODATION" {% if type_filter == 'ACCOMMODATION' %}selected{% endif %}>Accommodation</option>
+            <option value="ISSUE" {% if type_filter == 'ISSUE' %}selected{% endif %}>Issue</option>
+          </select>
+        </div>
+        <div class="filter-actions d-flex flex-wrap gap-2">
+          <a href="{{ url_for('interpreter.create') }}" class="btn btn-primary">
+            <i class="bi bi-person-badge me-2"></i>Request Interpreter
+          </a>
+          <a href="{{ url_for('accommodation.create') }}" class="btn btn-outline-primary">
+            <i class="bi bi-tools me-2"></i>Request Accommodation
+          </a>
+          <a href="{{ url_for('issues.create') }}" class="btn btn-outline-primary">
+            <i class="bi bi-bug me-2"></i>Report Issue
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Requests Table -->
+  {% if requests %}
+  <div class="card">
+    <div class="table-container">
+      <table class="table table-hover">
+        <thead>
+          <tr>
+            <th>Ref</th>
+            <th>Type</th>
+            <th>Title / Summary</th>
+            <th>Status</th>
+            <th>Priority</th>
+            <th>Created</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for req in requests %}
+          <tr>
+            <td><code class="text-sm font-mono px-2 py-1 bg-neutral-100 rounded">{{ req.public_ref }}</code></td>
+            <td>
+              {% if req.request_type.value == 'interpreter' %}
+              <span class="badge badge-info">{{ req.request_type.value.title() }}</span>
+              {% elif req.request_type.value == 'accommodation' %}
+              <span class="badge badge-success">{{ req.request_type.value.title() }}</span>
+              {% else %}
+              <span class="badge badge-warning">{{ req.request_type.value.title() }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if req.request_type.value == 'interpreter' and req.interpreter_detail %}
+              <a href="{{ url_for('interpreter.detail', request_id=req.id) }}" class="text-brand fw-medium">{{ req.interpreter_detail.meeting_title }}</a>
+              <div class="text-xs text-muted mt-1">{{ req.interpreter_detail.meeting_date }} at {{ req.interpreter_detail.start_time.strftime('%H:%M') }}</div>
+              {% elif req.request_type.value == 'accommodation' and req.accommodation_detail %}
+              <a href="{{ url_for('accommodation.detail', request_id=req.id) }}" class="text-brand fw-medium">{{ req.accommodation_detail.subcategory.replace('_', ' ').title() }}</a>
+              <div class="text-xs text-muted mt-1">{{ req.accommodation_detail.category.value.replace('_', ' ').title() }}</div>
+              {% elif req.request_type.value == 'issue' and req.issue_detail %}
+              <a href="{{ url_for('issues.detail', request_id=req.id) }}" class="text-brand fw-medium">{{ req.issue_detail.affected_system }}</a>
+              <div class="text-xs text-muted mt-1">{{ req.issue_detail.category.value.replace('_', ' ').title() }}</div>
+              {% else %}
+              <span class="text-sm text-muted">—</span>
+              {% endif %}
+            </td>
+            <td>{{ status_badge(req.status.value) }}</td>
+            <td>{{ badge(req.priority.value.title(), 'danger' if req.priority.value == 'urgent' else 'warning' if req.priority.value == 'high' else 'info' if req.priority.value == 'medium' else 'default') }}</td>
+            <td class="text-sm text-muted">{{ req.created_at.strftime('%b %d, %Y %H:%M') }}</td>
+            <td class="text-end">
+              {% if req.request_type.value == 'interpreter' %}
+              <a href="{{ url_for('interpreter.detail', request_id=req.id) }}" class="btn btn-sm btn-outline-primary" aria-label="View request {{ req.public_ref }}"><i class="bi bi-eye me-1"></i>View</a>
+              {% elif req.request_type.value == 'accommodation' %}
+              <a href="{{ url_for('accommodation.detail', request_id=req.id) }}" class="btn btn-sm btn-outline-primary" aria-label="View request {{ req.public_ref }}"><i class="bi bi-eye me-1"></i>View</a>
+              {% elif req.request_type.value == 'issue' %}
+              <a href="{{ url_for('issues.detail', request_id=req.id) }}" class="btn btn-sm btn-outline-primary" aria-label="View request {{ req.public_ref }}"><i class="bi bi-eye me-1"></i>View</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <div class="card">
+    <div class="empty-state">
+      <i class="bi bi-inbox display-1 text-muted mb-3"></i>
+      <h4 class="empty-state-title">No requests found</h4>
+      <p class="empty-state-desc">You haven't submitted any requests yet, or no requests match your filters.</p>
+      <div class="btn-group justify-content-center flex-wrap gap-2">
+        <a href="{{ url_for('interpreter.create') }}" class="btn btn-primary">
+          <i class="bi bi-person-badge me-2"></i>Request Interpreter
+        </a>
+        <a href="{{ url_for('accommodation.create') }}" class="btn btn-outline-primary">
+          <i class="bi bi-tools me-2"></i>Request Accommodation
+        </a>
+        <a href="{{ url_for('issues.create') }}" class="btn btn-outline-primary">
+          <i class="bi bi-bug me-2"></i>Report Issue
+        </a>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

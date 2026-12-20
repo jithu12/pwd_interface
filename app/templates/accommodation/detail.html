@@ -1,0 +1,780 @@
+{% extends "base.html" %}
+
+{% block title %}{{ request.public_ref }} — Accommodation Request{% endblock %}
+
+{% block extra_css %}
+<style>
+  .detail-header { margin-bottom: var(--space-6); }
+  .detail-breadcrumb { margin-bottom: var(--space-3); }
+  .detail-breadcrumb .breadcrumb { background: transparent; padding: 0; margin: 0; font-size: var(--font-size-sm); }
+  .detail-breadcrumb .breadcrumb-item + .breadcrumb-item::before { color: var(--color-text-tertiary); content: "/"; }
+  .detail-breadcrumb .breadcrumb-item a { color: var(--color-text-secondary); text-decoration: none; }
+  .detail-breadcrumb .breadcrumb-item a:hover { color: var(--color-brand); text-decoration: underline; }
+  .detail-breadcrumb .breadcrumb-item.active { color: var(--color-text-tertiary); }
+  .detail-title { font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); margin: 0; }
+
+  .stat-card {
+    border: 1px solid var(--color-border-medium);
+    border-radius: var(--radius-xl);
+    transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
+    height: 100%;
+  }
+  .stat-card:hover { box-shadow: var(--shadow-md); border-color: var(--color-brand-200); }
+  .stat-card .card-body { padding: var(--space-5); }
+  .stat-label { font-size: var(--font-size-sm); color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; font-weight: var(--font-weight-medium); margin-bottom: var(--space-2); }
+  .stat-value { font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); line-height: 1.3; }
+
+  .badge-status {
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-full);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    text-transform: capitalize;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .badge-status::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .status-applied { color: var(--color-info); background: var(--color-info-100); }
+  .status-in_review, .status-needs_information { color: var(--color-warning); background: var(--color-warning-100); }
+  .status-approved, .status-assigned, .status-in_progress, .status-completed { color: var(--color-success); background: var(--color-success-100); }
+  .status-declined, .status-cancelled { color: var(--color-danger); background: var(--color-danger-100); }
+
+  .priority-urgent { color: var(--color-danger); background: var(--color-danger-100); }
+  .priority-high { color: var(--color-warning); background: var(--color-warning-100); }
+  .priority-medium { color: var(--color-info); background: var(--color-info-100); }
+  .priority-low { color: var(--color-success); background: var(--color-success-100); }
+
+  .section-card {
+    border: 1px solid var(--color-border-medium);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    margin-bottom: var(--space-5);
+  }
+  .section-card .card-header {
+    background: var(--color-neutral-50);
+    border-bottom: 1px solid var(--color-border-light);
+    padding: var(--space-4) var(--space-5);
+  }
+  .section-card .card-header h2 { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); margin: 0; display: flex; align-items: center; gap: var(--space-2); }
+  .section-card .card-header i { color: var(--color-brand); font-size: 1.1rem; }
+  .section-card .card-body { padding: var(--space-5); }
+
+  .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: var(--space-4); }
+  .detail-field { display: flex; flex-direction: column; gap: var(--space-1); }
+  .detail-field.full-width { grid-column: 1 / -1; }
+  .detail-field label { font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; }
+  .detail-field .value { font-size: var(--font-size-sm); color: var(--color-text-primary); }
+  .detail-field .value a { color: var(--color-brand); text-decoration: none; }
+  .detail-field .value a:hover { text-decoration: underline; }
+  .detail-field .muted { color: var(--color-text-tertiary); font-style: italic; }
+
+  .approval-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--space-4); }
+  .approval-item {
+    padding: var(--space-4);
+    background: var(--color-neutral-50);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-lg);
+  }
+  .approval-item label { font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: var(--space-2); display: block; }
+  .approval-item .value { font-size: var(--font-size-sm); color: var(--color-text-primary); font-weight: var(--font-weight-medium); }
+  .approval-item .meta { font-size: var(--font-size-xs); color: var(--color-text-tertiary); margin-top: var(--space-1); }
+
+  .actions-grid { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .btn { padding: var(--space-2) var(--space-4); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+  .btn i { font-size: 1.1rem; }
+
+  .timeline { position: relative; padding-left: var(--space-6); }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 6px;
+    bottom: 6px;
+    width: 2px;
+    background: var(--color-border-light);
+  }
+  .timeline-item {
+    position: relative;
+    padding-bottom: var(--space-5);
+    padding-left: 0;
+  }
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: calc(-1 * var(--space-6) + 1px);
+    top: 4px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--color-white);
+    border: 2px solid var(--color-border-strong);
+    z-index: 1;
+  }
+  .timeline-item.current::before { background: var(--color-brand); border-color: var(--color-brand); }
+  .timeline-item.done::before { background: var(--color-success); border-color: var(--color-success); }
+  .timeline-time { font-size: var(--font-size-xs); color: var(--color-text-tertiary); margin-bottom: var(--space-1); }
+  .timeline-title { font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); color: var(--color-text-primary); margin-bottom: var(--space-1); }
+  .timeline-desc { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+
+  .comments-list { display: flex; flex-direction: column; gap: var(--space-4); }
+  .comment-item {
+    padding: var(--space-4);
+    background: var(--color-neutral-50);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-lg);
+  }
+  .comment-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-2); }
+  .comment-author { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
+  .comment-meta { font-size: var(--font-size-xs); color: var(--color-text-tertiary); }
+  .comment-body { font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 1.6; }
+
+  .sidebar-card {
+    border: 1px solid var(--color-border-medium);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    margin-bottom: var(--space-5);
+  }
+  .sidebar-card .card-header {
+    background: var(--color-neutral-50);
+    border-bottom: 1px solid var(--color-border-light);
+    padding: var(--space-4) var(--space-5);
+  }
+  .sidebar-card .card-header h2 { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); margin: 0; display: flex; align-items: center; gap: var(--space-2); }
+  .sidebar-card .card-header i { color: var(--color-brand); font-size: 1.1rem; }
+  .sidebar-card .card-body { padding: var(--space-4) var(--space-5); }
+
+  .info-list { display: flex; flex-direction: column; gap: var(--space-3); }
+  .info-item { display: flex; flex-direction: column; gap: var(--space-1); }
+  .info-item label { font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; }
+  .info-item .value { font-size: var(--font-size-sm); color: var(--color-text-primary); }
+
+  .quick-links { display: grid; gap: var(--space-2); }
+  .quick-links .btn { justify-content: flex-start; padding: var(--space-3) var(--space-4); font-size: var(--font-size-sm); }
+  .quick-links .btn i { font-size: 1.1rem; }
+
+  .modal-content { border-radius: var(--radius-xl); border: none; }
+  .modal-header { border-bottom: 1px solid var(--color-border-light); padding: var(--space-4) var(--space-5); }
+  .modal-header .btn-close { padding: var(--space-3); }
+  .modal-title { font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); }
+  .modal-body { padding: var(--space-5); }
+  .modal-footer { border-top: 1px solid var(--color-border-light); padding: var(--space-4) var(--space-5); display: flex; justify-content: flex-end; gap: var(--space-2); }
+  .modal-body .form-label { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-primary); margin-bottom: var(--space-2); }
+  .modal-body .form-control, .modal-body .form-select { padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-medium); border-radius: var(--radius-md); font-size: var(--font-size-sm); }
+  .modal-body .form-control:focus, .modal-body .form-select:focus { border-color: var(--color-brand); outline: none; box-shadow: 0 0 0 3px var(--color-brand-100); }
+  .modal-body .form-hint { font-size: var(--font-size-xs); color: var(--color-text-tertiary); margin-top: var(--space-1); }
+  .modal-body .form-check { margin-bottom: var(--space-3); }
+  .modal-body .form-check-input { width: 18px; height: 18px; accent-color: var(--color-brand); }
+  .modal-body .form-check-label { font-size: var(--font-size-sm); color: var(--color-text-primary); cursor: pointer; }
+  .modal-body .alert { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); font-size: var(--font-size-sm); }
+  .modal-body .alert-warning { background: var(--color-warning-50); border: 1px solid var(--color-warning-200); color: var(--color-warning-dark); }
+
+  .required { color: var(--color-danger); margin-left: 2px; }
+
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-bottom: var(--space-6);
+  }
+  .page-title { font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); margin: 0; }
+  .page-subtitle { font-size: var(--font-size-md); color: var(--color-text-secondary); margin: var(--space-1) 0 0; }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+  }
+  .stat-card { border: 1px solid var(--color-border-medium); border-radius: var(--radius-xl); transition: box-shadow var(--transition-fast), border-color var(--transition-fast); height: 100%; }
+  .stat-card:hover { box-shadow: var(--shadow-md); border-color: var(--color-brand-200); }
+  .stat-card .card-body { padding: var(--space-5); }
+  .stat-label { font-size: var(--font-size-sm); color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; font-weight: var(--font-weight-medium); margin-bottom: var(--space-2); }
+  .stat-value { font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); line-height: 1.3; }
+
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: var(--space-6);
+  }
+  @media (max-width: 1024px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 1200px; margin: 0 auto; padding: var(--space-6) var(--space-8);">
+  <!-- Header -->
+  <div class="page-header">
+    <div>
+      <nav aria-label="Breadcrumb" class="detail-breadcrumb">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="{{ url_for('accommodation.index') }}">Accommodation Requests</a></li>
+          <li class="breadcrumb-item active" aria-current="page">{{ request.public_ref }}</li>
+        </ol>
+      </nav>
+      <h1 class="page-title">{{ detail.description[:80] }}{% if detail.description|length > 80 %}...{% endif %}</h1>
+    </div>
+    <div style="display: flex; gap: var(--space-2); flex-wrap: wrap;">
+      {% if actions.get('start_review') %}
+      <form method="post" action="{{ url_for('accommodation.start_review', request_id=request.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="btn btn-primary" onclick="return confirm('Start reviewing this accommodation request?')">
+          <i class="bi bi-search me-1"></i>Start Review
+        </button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Status & Meta -->
+  <div class="stats-grid">
+    <div class="card stat-card">
+      <div class="card-body">
+        <div class="stat-label">Status</div>
+        <div class="stat-value">
+          <span class="badge-status status-{{ request.status.value }}">{{ request.status.value.replace('_', ' ').title() }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="card stat-card">
+      <div class="card-body">
+        <div class="stat-label">Reference</div>
+        <div class="stat-value" style="font-family: var(--font-family-mono); font-size: var(--font-size-lg);">{{ request.public_ref }}</div>
+      </div>
+    </div>
+    <div class="card stat-card">
+      <div class="card-body">
+        <div class="stat-label">Priority</div>
+        <div class="stat-value">
+          <span class="badge-status priority-{{ request.priority.value }}">{{ request.priority.value.title() }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="card stat-card">
+      <div class="card-body">
+        <div class="stat-label">Subject</div>
+        <div class="stat-value">{{ request.subject.display_name }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <!-- Main Details -->
+    <div>
+      <!-- Accommodation Details Card -->
+      <div class="section-card">
+        <div class="card-header"><h2><i class="bi bi-tools"></i>Accommodation Details</h2></div>
+        <div class="card-body">
+          {% if detail %}
+          <div class="detail-grid">
+            <div class="detail-field">
+              <label>Category</label>
+              <div class="value"><span class="badge-status" style="background: var(--color-neutral-100); color: var(--color-text-secondary);">{{ detail.category.value.replace('_', ' ').title() }}</span></div>
+            </div>
+            <div class="detail-field">
+              <label>Subcategory</label>
+              <div class="value">{{ detail.subcategory.replace('_', ' ').title() }}</div>
+            </div>
+            <div class="detail-field">
+              <label>Duration Type</label>
+              <div class="value"><span class="badge-status" style="background: var(--color-info-100); color: var(--color-info);">{{ detail.duration_type.value.replace('_', ' ').title() }}</span></div>
+            </div>
+            <div class="detail-field">
+              <label>Needed By</label>
+              <div class="value">{% if detail.needed_by %}{{ detail.needed_by.strftime('%Y-%m-%d') }}{% else %}<span class="muted">Not specified</span>{% endif %}</div>
+            </div>
+
+            <div class="detail-field full-width">
+              <label>Description</label>
+              <div class="value" style="white-space: pre-wrap;">{{ detail.description }}</div>
+            </div>
+
+            <div class="detail-field full-width">
+              <label>Work Impact</label>
+              <div class="value" style="white-space: pre-wrap;">{{ detail.work_impact }}</div>
+            </div>
+
+            {% if detail.preferred_contact_method %}
+            <div class="detail-field full-width">
+              <label>Preferred Contact Method</label>
+              <div class="value">{{ detail.preferred_contact_method }}</div>
+            </div>
+            {% endif %}
+
+            {% if detail.trial_review_date %}
+            <div class="detail-field">
+              <label>Trial Review Date</label>
+              <div class="value">{{ detail.trial_review_date.strftime('%Y-%m-%d') }}</div>
+            </div>
+            {% endif %}
+          </div>
+          {% else %}
+          <p style="font-size: var(--font-size-sm); color: var(--color-text-tertiary); margin: 0;">No details available.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Approval & Assignment Card -->
+      {% set has_approvals = detail.approved_at or detail.decline_reason or detail.reviewed_at or detail.assigned_at or detail.completed_at %}
+      {% if detail and has_approvals %}
+      <div class="section-card">
+        <div class="card-header"><h2><i class="bi bi-check-circle"></i>Review & Implementation</h2></div>
+        <div class="card-body">
+          <div class="approval-grid">
+            {% if detail.reviewed_at %}
+            <div class="approval-item">
+              <label>Review Started</label>
+              <div class="value"><span class="badge-status status-in_review">In Review</span></div>
+              <div class="meta">{{ detail.reviewed_at.strftime('%Y-%m-%d %H:%M') }}</div>
+              {% if detail.reviewed_by %}<div class="meta">By: {{ detail.reviewed_by.display_name }}</div>{% endif %}
+            </div>
+            {% endif %}
+
+            {% if detail.approved_at %}
+            <div class="approval-item">
+              <label>Approved</label>
+              <div class="value"><span class="badge-status status-approved">Approved</span></div>
+              <div class="meta">{{ detail.approved_at.strftime('%Y-%m-%d %H:%M') }}</div>
+              {% if detail.approved_by %}<div class="meta">By: {{ detail.approved_by.display_name }}</div>{% endif %}
+              {% if detail.evidence_ref %}<div class="meta">Ref: {{ detail.evidence_ref }}</div>{% endif %}
+            </div>
+            {% endif %}
+
+            {% if detail.decline_reason %}
+            <div class="approval-item">
+              <label>Declined</label>
+              <div class="value"><span class="badge-status status-declined">Declined</span></div>
+              <div class="meta">{{ detail.decline_reason }}</div>
+            </div>
+            {% endif %}
+
+            {% if detail.review_notes %}
+            <div class="approval-item" style="grid-column: 1 / -1;">
+              <label>Coordinator Notes</label>
+              <div class="value">{{ detail.review_notes }}</div>
+            </div>
+            {% endif %}
+
+            {% if detail.assigned_at or detail.assignee %}
+            <div class="approval-item">
+              <label>Assigned</label>
+              <div class="value"><span class="badge-status status-assigned">Assigned</span></div>
+              {% if detail.assignee %}<div class="meta">To: {{ detail.assignee.display_name }}</div>{% endif %}
+              {% if detail.assigned_at %}<div class="meta">Assigned: {{ detail.assigned_at.strftime('%Y-%m-%d %H:%M') }}</div>{% endif %}
+            </div>
+            {% endif %}
+
+            {% if detail.completed_at %}
+            <div class="approval-item">
+              <label>Completed</label>
+              <div class="value"><span class="badge-status status-completed">Completed</span></div>
+              <div class="meta">{{ detail.completed_at.strftime('%Y-%m-%d %H:%M') }}</div>
+              {% if detail.completed_by %}<div class="meta">By: {{ detail.completed_by.display_name }}</div>{% endif %}
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Coordinator Actions -->
+      {% if is_coordinator and actions %}
+      <div class="section-card">
+        <div class="card-header"><h2><i class="bi bi-gear"></i>Coordinator Actions</h2></div>
+        <div class="card-body">
+          <div class="actions-grid">
+            {% if actions.get('approve') or actions.get('decline') %}
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#approveDeclineModal">
+              <i class="bi bi-check2-circle me-1"></i>Approve / Decline
+            </button>
+            {% endif %}
+
+            {% if actions.get('request_info') %}
+            <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#requestInfoModal">
+              <i class="bi bi-question-circle me-1"></i>Request Information
+            </button>
+            {% endif %}
+
+            {% if actions.get('re_review') %}
+            <form method="post" action="{{ url_for('accommodation.re_review', request_id=request.id) }}" style="display: inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="btn btn-info" onclick="return confirm('Return to review? Information has been received.')">
+                <i class="bi bi-arrow-clockwise me-1"></i>Resume Review
+              </button>
+            </form>
+            {% endif %}
+
+            {% if actions.get('assign') %}
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#assignModal">
+              <i class="bi bi-person-plus me-1"></i>Assign Implementation
+            </button>
+            {% endif %}
+
+            {% if actions.get('complete') %}
+            <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#completeModal">
+              <i class="bi bi-check-lg me-1"></i>Mark Complete
+            </button>
+            {% endif %}
+
+            {% if actions.get('revert') %}
+            <button type="button" class="btn btn-outline-warning" data-bs-toggle="modal" data-bs-target="#revertModal">
+              <i class="bi bi-arrow-counterclockwise me-1"></i>Revert Status
+            </button>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Requester Actions -->
+      {% if (is_requester or is_subject) and actions.get('cancel') %}
+      <div class="section-card">
+        <div class="card-header"><h2><i class="bi bi-x-circle"></i>Request Actions</h2></div>
+        <div class="card-body">
+          <form method="post" action="{{ url_for('accommodation.cancel', request_id=request.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <input type="hidden" name="confirm" value="y" />
+            <button type="submit" class="btn btn-outline-danger" onclick="return confirm('Are you sure you want to cancel this request?')">
+              <i class="bi bi-x-lg me-1"></i>Cancel Request
+            </button>
+          </form>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Provide Information (when in NEEDS_INFORMATION) -->
+      {% if actions.get('provide_info') %}
+      <div class="section-card">
+        <div class="card-header"><h2><i class="bi bi-info-circle"></i>Additional Information Requested</h2></div>
+        <div class="card-body">
+          {% if detail.review_notes %}
+          <div class="alert alert-warning" style="margin-bottom: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); font-size: var(--font-size-sm); background: var(--color-warning-50); border: 1px solid var(--color-warning-200); color: var(--color-warning-dark);">
+            <strong>Coordinator needs:</strong><br>
+            {{ detail.review_notes }}
+          </div>
+          {% endif %}
+          <form method="post" action="{{ url_for('accommodation.re_review', request_id=request.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <div style="margin-bottom: var(--space-3);">
+              <label class="form-label">Your Response <span class="required">*</span></label>
+              <textarea class="form-control" name="action_note" rows="4" required placeholder="Provide the requested information here..." style="padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-medium); border-radius: var(--radius-md); font-size: var(--font-size-sm);"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-send me-1"></i>Submit Information & Resume Review
+            </button>
+          </form>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Timeline -->
+      <div class="section-card">
+        <div class="card-header"><h2><i class="bi bi-clock-history"></i>Timeline</h2></div>
+        <div class="card-body">
+          {% if events %}
+          <div class="timeline">
+            {% for event in events %}
+            <div class="timeline-item {% if loop.last %}current{% elif loop.first %}done{% endif %}">
+              <div class="timeline-time">{{ event.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+              <div class="timeline-title">
+                {{ event.action.replace('_', ' ').title() }}
+                {% if event.actor %} by {{ event.actor.display_name }}{% endif %}
+              </div>
+              {% if event.note %}
+              <div class="timeline-desc">{{ event.note }}</div>
+              {% endif %}
+              {% if event.from_status or event.to_status %}
+              <div class="timeline-desc">
+                <small>Status: {{ (event.from_status.value if event.from_status else '—') }} → {{ (event.to_status.value if event.to_status else '—') }}</small>
+              </div>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p style="font-size: var(--font-size-sm); color: var(--color-text-tertiary); text-align: center; padding: var(--space-6); margin: 0;">No events recorded yet.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Comments -->
+      <div class="section-card">
+        <div class="card-header"><h2><i class="bi bi-chat-dots"></i>Comments</h2></div>
+        <div class="card-body">
+          {% if comments %}
+          <div class="comments-list">
+            {% for comment in comments %}
+            <div class="comment-item">
+              <div class="comment-header">
+                <div>
+                  <div class="comment-author">{{ comment.author.display_name }}</div>
+                  <div class="comment-meta">{{ comment.created_at.strftime('%Y-%m-%d %H:%M') }} • {{ comment.visibility.title() }}</div>
+                </div>
+              </div>
+              <div class="comment-body" style="white-space: pre-wrap;">{{ comment.body }}</div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p style="font-size: var(--font-size-sm); color: var(--color-text-tertiary); text-align: center; padding: var(--space-6); margin: 0;">No comments yet.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div>
+      <!-- Request Info Card -->
+      <div class="sidebar-card">
+        <div class="card-header"><h2><i class="bi bi-info-circle"></i>Request Info</h2></div>
+        <div class="card-body">
+          <div class="info-list">
+            <div class="info-item"><label>Requester</label><div class="value">{{ request.requester.display_name }}</div></div>
+            <div class="info-item"><label>Subject</label><div class="value">{{ request.subject.display_name }}</div></div>
+            <div class="info-item"><label>Owner Team</label><div class="value">{{ request.owner_team.name if request.owner_team else '—' }}</div></div>
+            <div class="info-item"><label>Assignee</label><div class="value">{{ request.assignee.display_name if request.assignee else '—' }}</div></div>
+            <div class="info-item"><label>Created</label><div class="value">{{ request.created_at.strftime('%Y-%m-%d %H:%M') }}</div></div>
+            <div class="info-item"><label>Updated</label><div class="value">{{ request.updated_at.strftime('%Y-%m-%d %H:%M') }}</div></div>
+            {% if request.completed_at %}
+            <div class="info-item"><label>Completed</label><div class="value">{{ request.completed_at.strftime('%Y-%m-%d %H:%M') }}</div></div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Links -->
+      <div class="sidebar-card">
+        <div class="card-header"><h2><i class="bi bi-link-45deg"></i>Quick Links</h2></div>
+        <div class="card-body">
+          <div class="quick-links">
+            <a href="{{ url_for('accommodation.index') }}" class="btn btn-outline-secondary">
+              <i class="bi bi-arrow-left me-2"></i>Back to List
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Approve/Decline Modal -->
+{% if actions.get('approve') or actions.get('decline') %}
+<div class="modal fade" id="approveDeclineModal" tabindex="-1" aria-labelledby="approveDeclineModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" action="{{ url_for('accommodation.approve', request_id=request.id) }}" id="approveForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="modal-header">
+          <h5 class="modal-title" id="approveDeclineModalLabel">Approve / Decline Accommodation</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div style="margin-bottom: var(--space-3);">
+            <label class="form-label">Action <span class="required">*</span></label>
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="action_type" id="actionApprove" value="approve" checked>
+              <label class="form-check-label" for="actionApprove"><strong>Approve</strong></label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="action_type" id="actionDecline" value="decline">
+              <label class="form-check-label" for="actionDecline"><strong>Decline</strong></label>
+            </div>
+          </div>
+          <div style="margin-bottom: var(--space-3);" id="approvalRefGroup">
+            <label for="approval_ref" class="form-label">Approval Reference</label>
+            <input type="text" class="form-control" id="approval_ref" name="approval_ref" placeholder="e.g., ACC-2024-00123 (optional)" style="padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-medium); border-radius: var(--radius-md); font-size: var(--font-size-sm);">
+            <div class="form-hint">Optional reference number for tracking</div>
+          </div>
+          <div style="margin-bottom: var(--space-3); display: none;" id="declineReasonGroup">
+            <label for="decline_reason" class="form-label">Decline Reason <span class="required">*</span></label>
+            <textarea class="form-control" id="decline_reason" name="decline_reason" rows="3" placeholder="Explain why the request cannot be accommodated..." style="padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-medium); border-radius: var(--radius-md); font-size: var(--font-size-sm);"></textarea>
+            <div class="form-hint">Required when declining</div>
+          </div>
+          {{ approve_decline_form.action_note.label(class="form-label") }}
+          {{ approve_decline_form.action_note(class="form-control", rows="2") }}
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="submitActionBtn">Approve</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Request Information Modal -->
+{% if actions.get('request_info') %}
+<div class="modal fade" id="requestInfoModal" tabindex="-1" aria-labelledby="requestInfoModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" action="{{ url_for('accommodation.request_info', request_id=request.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="modal-header">
+          <h5 class="modal-title" id="requestInfoModalLabel">Request Additional Information</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div style="margin-bottom: var(--space-3);">
+            <label for="info_requested" class="form-label">Information Needed <span class="required">*</span></label>
+            <textarea class="form-control" id="info_requested" name="info_requested" rows="3" required placeholder="What additional information is needed from the requester?" style="padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-medium); border-radius: var(--radius-md); font-size: var(--font-size-sm);"></textarea>
+          </div>
+          {{ request_info_form.action_note.label(class="form-label") }}
+          {{ request_info_form.action_note(class="form-control", rows="2") }}
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-warning">Request Information</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Assign Implementation Modal -->
+{% if actions.get('assign') %}
+<div class="modal fade" id="assignModal" tabindex="-1" aria-labelledby="assignModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" action="{{ url_for('accommodation.assign', request_id=request.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="modal-header">
+          <h5 class="modal-title" id="assignModalLabel">Assign Implementation</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div style="margin-bottom: var(--space-3);">
+            <label for="assignee_name" class="form-label">Assigned To <span class="required">*</span></label>
+            <input type="text" class="form-control" id="assignee_name" name="assignee_name" placeholder="Team member or vendor responsible" required style="padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-medium); border-radius: var(--radius-md); font-size: var(--font-size-sm);">
+          </div>
+          <div style="margin-bottom: var(--space-3);">
+            <label for="estimated_completion" class="form-label">Estimated Completion Date</label>
+            <input type="date" class="form-control" id="estimated_completion" name="estimated_completion" style="padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-medium); border-radius: var(--radius-md); font-size: var(--font-size-sm);">
+          </div>
+          {{ assign_form.action_note.label(class="form-label") }}
+          {{ assign_form.action_note(class="form-control", rows="2") }}
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Assign</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Complete Modal -->
+{% if actions.get('complete') %}
+<div class="modal fade" id="completeModal" tabindex="-1" aria-labelledby="completeModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" action="{{ url_for('accommodation.complete', request_id=request.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="modal-header">
+          <h5 class="modal-title" id="completeModalLabel">Mark as Completed</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div style="margin-bottom: var(--space-3);">
+            <label for="completion_notes" class="form-label">Completion Notes</label>
+            <textarea class="form-control" id="completion_notes" name="completion_notes" rows="3" placeholder="Summary of what was implemented, any follow-up needed" style="padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-medium); border-radius: var(--radius-md); font-size: var(--font-size-sm);"></textarea>
+          </div>
+          {{ complete_form.action_note.label(class="form-label") }}
+          {{ complete_form.action_note(class="form-control", rows="2") }}
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-success">Mark Complete</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Revert Modal -->
+{% if actions.get('revert') %}
+<div class="modal fade" id="revertModal" tabindex="-1" aria-labelledby="revertModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" action="{{ url_for('accommodation.revert', request_id=request.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="modal-header">
+          <h5 class="modal-title" id="revertModalLabel">Revert Status</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div style="margin-bottom: var(--space-3);">
+            <label for="target_status" class="form-label">Revert To <span class="required">*</span></label>
+            <select class="form-select" id="target_status" name="target_status" required style="padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-medium); border-radius: var(--radius-md); font-size: var(--font-size-sm);">
+              <option value="">Select target status</option>
+              <option value="applied">Applied</option>
+              <option value="in_review">In Review</option>
+              <option value="needs_information">Needs Information</option>
+            </select>
+          </div>
+          {{ revert_form.action_note.label(class="form-label") }}
+          {{ revert_form.action_note(class="form-control", rows="2") }}
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-warning">Revert</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% block extra_js %}
+<script>
+  (function() {
+    'use strict';
+
+    // Approve/Decline modal dynamic behavior
+    document.addEventListener('DOMContentLoaded', function() {
+      const approveRadio = document.getElementById('actionApprove');
+      const declineRadio = document.getElementById('actionDecline');
+      const approvalRefGroup = document.getElementById('approvalRefGroup');
+      const declineReasonGroup = document.getElementById('declineReasonGroup');
+      const submitBtn = document.getElementById('submitActionBtn');
+      const approveForm = document.getElementById('approveForm');
+
+      if (approveRadio && declineRadio) {
+        function updateModal() {
+          if (declineRadio.checked) {
+            approvalRefGroup.style.display = 'none';
+            declineReasonGroup.style.display = 'block';
+            submitBtn.textContent = 'Decline';
+            submitBtn.className = 'btn btn-danger';
+            approveForm.action = "{{ url_for('accommodation.decline', request_id=request.id) }}";
+          } else {
+            approvalRefGroup.style.display = 'block';
+            declineReasonGroup.style.display = 'none';
+            submitBtn.textContent = 'Approve';
+            submitBtn.className = 'btn btn-primary';
+            approveForm.action = "{{ url_for('accommodation.approve', request_id=request.id) }}";
+          }
+        }
+
+        approveRadio.addEventListener('change', updateModal);
+        declineRadio.addEventListener('change', updateModal);
+      }
+    });
+  })();
+</script>
+{% endblock %}
+{% endblock %}

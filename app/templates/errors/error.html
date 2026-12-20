@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+
+{% block title %}{% block error_code_title %}{{ error_code|default(500) }}{% endblock %} {% block error_name_title %}{{ error_title|default('Error') }}{% endblock %}{% endblock %}
+
+{% block body_class %}{% if not current_user.is_authenticated %}auth-layout{% endif %}{% endblock %}
+
+{% block extra_css %}
+<style>
+  .error-shell {
+    min-height: {% if current_user.is_authenticated %}calc(100vh - var(--header-height) - 160px){% else %}100vh{% endif %};
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-8) var(--space-4);
+    {% if not current_user.is_authenticated %}
+    background:
+      radial-gradient(ellipse 60% 50% at 15% 10%, var(--color-brand-light) 0%, transparent 65%),
+      radial-gradient(ellipse 50% 55% at 85% 90%, var(--color-info-light) 0%, transparent 65%),
+      var(--color-bg-page);
+    {% endif %}
+  }
+  .error-card {
+    width: 100%;
+    max-width: 560px;
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-2xl);
+    padding: var(--space-10) var(--space-8);
+    text-align: center;
+    box-shadow: var(--shadow-lg);
+    position: relative;
+    overflow: hidden;
+  }
+  .error-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--color-brand);
+  }
+  .error-card.tone-warning::before { background: var(--color-warning); }
+  .error-card.tone-danger::before { background: var(--color-danger); }
+  .error-card.tone-info::before { background: var(--color-info); }
+
+  .error-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-6);
+    text-decoration: none;
+    color: var(--color-text-primary);
+    font-weight: var(--font-weight-bold);
+    font-size: var(--font-size-md);
+  }
+  .error-brand:hover { text-decoration: none; color: var(--color-text-primary); }
+
+  .error-icon-wrap {
+    width: 76px;
+    height: 76px;
+    border-radius: 20px;
+    margin: 0 auto var(--space-5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-brand-50);
+    color: var(--color-brand);
+    border: 1px solid var(--color-brand-100);
+  }
+  .error-card.tone-warning .error-icon-wrap {
+    background: var(--color-warning-50);
+    color: var(--color-warning-700);
+    border-color: var(--color-warning-200);
+  }
+  .error-card.tone-danger .error-icon-wrap {
+    background: var(--color-danger-50);
+    color: var(--color-danger-700);
+    border-color: var(--color-danger-200);
+  }
+  .error-card.tone-info .error-icon-wrap {
+    background: var(--color-info-50);
+    color: var(--color-info-700);
+    border-color: var(--color-info-200);
+  }
+  .error-icon-wrap svg { width: 38px; height: 38px; }
+
+  .error-code {
+    display: inline-block;
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-full);
+    background: var(--color-neutral-100);
+    color: var(--color-text-secondary);
+    border: 1px solid var(--color-border-light);
+    margin-bottom: var(--space-3);
+  }
+  .error-title {
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-primary);
+    margin: 0 0 var(--space-3);
+    letter-spacing: -0.015em;
+  }
+  .error-message {
+    font-size: var(--font-size-md);
+    color: var(--color-text-secondary);
+    line-height: var(--line-height-relaxed);
+    margin: 0 auto var(--space-5);
+    max-width: 44ch;
+  }
+  .error-detail {
+    background: var(--color-neutral-50);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-lg);
+    padding: var(--space-3) var(--space-4);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-tertiary);
+    margin: 0 auto var(--space-6);
+    text-align: left;
+    max-width: 44ch;
+    word-break: break-word;
+  }
+  .error-detail strong { color: var(--color-text-secondary); }
+  .error-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    justify-content: center;
+    margin-top: var(--space-2);
+  }
+  .error-support {
+    margin-top: var(--space-6);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--color-border-light);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-tertiary);
+  }
+  .error-support p { max-width: none; margin: 0; }
+  @media (max-width: 520px) {
+    .error-card { padding: var(--space-8) var(--space-5); }
+    .error-title { font-size: var(--font-size-xl); }
+    .error-actions .btn { width: 100%; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="error-shell">
+  <section class="error-card tone-{% block error_tone %}{{ error_tone|default('info') }}{% endblock %}" role="alert" aria-labelledby="error-heading">
+    {% if not current_user.is_authenticated %}
+    <a href="{{ url_for('auth.login') }}" class="error-brand" aria-label="Accessibility Hub">
+      <span class="logo-mark" style="width: 30px; height: 30px; font-size: 0.78rem;" aria-hidden="true">SG</span>
+      <span>Accessibility Hub</span>
+    </a>
+    {% endif %}
+
+    <div class="error-icon-wrap" aria-hidden="true">
+      <svg class="icon"><use xlink:href="#icon-{% block error_icon %}{{ error_icon|default('exclamation-triangle') }}{% endblock %}"></use></svg>
+    </div>
+
+    <div class="error-code">Error {% block error_code %}{{ error_code|default(500) }}{% endblock %}</div>
+    <h1 id="error-heading" class="error-title">{% block error_heading %}{{ error_title|default('Something went wrong') }}{% endblock %}</h1>
+    <p class="error-message">{% if error_message %}{{ error_message }}{% else %}{% block error_message %}An unexpected error occurred while processing your request.{% endblock %}{% endif %}</p>
+
+    {% if error_detail %}
+    <div class="error-detail">
+      <strong>Details:</strong> {{ error_detail }}
+    </div>
+    {% endif %}
+
+    <div class="error-actions">
+      {% block error_primary_action %}
+      {% if error_show_login %}
+      <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-md">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-box-arrow-in-right"></use></svg>
+        <span>Sign In</span>
+      </a>
+      {% elif current_user.is_authenticated %}
+      <a href="{{ url_for('employee.home') }}" class="btn btn-primary btn-md">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-home"></use></svg>
+        <span>Go to Dashboard</span>
+      </a>
+      {% else %}
+      <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-md">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-box-arrow-in-right"></use></svg>
+        <span>Go to Sign In</span>
+      </a>
+      {% endif %}
+      {% endblock %}
+
+      {% block error_retry_action %}
+      {% if error_show_retry %}
+      <button type="button" class="btn btn-outline-primary btn-md" onclick="window.location.reload()">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-arrow-clockwise"></use></svg>
+        <span>Try Again</span>
+      </button>
+      {% endif %}
+      {% endblock %}
+
+      <button type="button" class="btn btn-outline-secondary btn-md" onclick="if (window.history.length > 1) { window.history.back(); } else { window.location.href='{{ url_for('employee.home' if current_user.is_authenticated else 'auth.login') }}'; }">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-arrow-left"></use></svg>
+        <span>Go Back</span>
+      </button>
+    </div>
+
+    <div class="error-support">
+      {% if current_user.is_authenticated and error_code|default(500) >= 500 %}
+      <p>Still seeing this issue? <a href="{{ url_for('issues.create') }}">Report an accessibility problem</a> or contact <a href="mailto:accessibility-support@sg.com">accessibility-support@sg.com</a>.</p>
+      {% else %}
+      <p>Need help? Contact <a href="mailto:accessibility-support@sg.com">accessibility-support@sg.com</a>{% if request_id %} &middot; Ref: <code>{{ request_id }}</code>{% endif %}</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "errors/error.html" %}
+{% block error_code_title %}502{% endblock %}
+{% block error_name_title %}Bad Gateway{% endblock %}
+{% block error_code %}502{% endblock %}
+{% block error_heading %}Bad Gateway{% endblock %}
+{% block error_message %}We had trouble communicating with an upstream service. Please try again shortly.{% endblock %}
+{% block error_icon %}exclamation-triangle{% endblock %}
+{% block error_tone %}danger{% endblock %}
+{% block error_retry_action %}<button type="button" class="btn btn-outline-primary btn-md" onclick="window.location.reload()"><svg class="icon" aria-hidden="true"><use xlink:href="#icon-arrow-clockwise"></use></svg><span>Try Again</span></button>{% endblock %}

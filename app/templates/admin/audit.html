@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import render_pagination, render_filter_card, badge, empty_state, breadcrumb, avatar with context %}
+
+{% block title %}Audit Logs — Admin{% endblock %}
+
+{% block content %}
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-header-content">
+      {{ breadcrumb([
+        {'label': 'Home', 'url': url_for('employee.home')},
+        {'label': 'Admin', 'url': url_for('admin.index')},
+        {'label': 'Audit Logs'}
+      ]) }}
+      <h1 class="page-title">Audit Logs</h1>
+      <p class="page-subtitle">View system audit trail for all sensitive operations</p>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  {{ render_filter_card({
+    'form_attrs': 'method="GET"',
+    'fields': [
+      {'type': 'select', 'name': 'action', 'label': 'Action', 'options': actions, 'value': filters.action, 'col': 'col-md-2', 'empty_label': 'All Actions'},
+      {'type': 'select', 'name': 'resource_type', 'label': 'Resource Type', 'options': resource_types, 'value': filters.resource_type, 'col': 'col-md-2', 'empty_label': 'All Types'},
+      {'type': 'select', 'name': 'user_id', 'label': 'User', 'options': users, 'value': filters.user_id, 'col': 'col-md-2', 'option_value': 'id', 'option_label': 'display_name', 'empty_label': 'All Users'},
+      {'type': 'date', 'name': 'start_date', 'label': 'Start Date', 'value': filters.start_date, 'col': 'col-md-2'},
+      {'type': 'date', 'name': 'end_date', 'label': 'End Date', 'value': filters.end_date, 'col': 'col-md-2'},
+    ],
+    'actions': [
+      {'type': 'submit', 'label': 'Filter', 'class': 'btn btn-primary', 'col': 'col-md-2'},
+    ]
+  }) }}
+
+  <!-- Audit Table -->
+  <div class="card">
+    <div class="card-body p-0">
+      {% if audits.items %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th style="width: 170px;">Time</th>
+              <th style="width: 180px;">User</th>
+              <th style="width: 130px;">Action</th>
+              <th>Resource</th>
+              <th style="width: 140px;">IP Address</th>
+              <th>Changes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for audit in audits.items %}
+            <tr>
+              <td class="text-nowrap text-muted small">{{ audit.created_at.strftime('%b %d, %Y %H:%M:%S') }}</td>
+              <td>
+                {% if audit.actor %}
+                <div class="d-flex align-items-center gap-2">
+                  {{ avatar(audit.actor, size='xs') }}
+                  <span class="fw-medium">{{ audit.actor.display_name }}</span>
+                </div>
+                {% else %}
+                <span class="text-muted">System</span>
+                {% endif %}
+              </td>
+              <td>
+                {% set action_variant = {
+                  'create': 'success', 'update': 'warning', 'delete': 'danger',
+                  'approve': 'success', 'reject': 'danger', 'assign': 'info',
+                  'login': 'primary', 'logout': 'secondary', 'submit': 'info',
+                  'dispatch_vshesh': 'primary', 'verify_vshesh_approval': 'success',
+                  'send_security_gatepass': 'warning', 'verify_security_approval': 'success',
+                  'triage': 'warning', 'resolve': 'success', 'vote': 'info',
+                  'toggle_user': 'warning', 'password_reset': 'warning'
+                } %}
+                {{ badge(audit.action|lower, action_variant.get(audit.action|lower, 'default'))|safe }}
+              </td>
+              <td>
+                <div class="fw-medium">{{ audit.resource_type }}</div>
+                <div class="text-muted small">#{{ audit.resource_id or '—' }}</div>
+              </td>
+              <td class="text-muted small font-monospace">{{ audit.ip_address or '—' }}</td>
+              <td class="text-muted small" style="max-width: 400px;">
+                {% if audit.old_value and audit.new_value %}
+                  <span class="text-danger">− {{ audit.old_value }}</span> → <span class="text-success">+ {{ audit.new_value }}</span>
+                {% elif audit.old_value %}
+                  <span class="text-danger">Removed: {{ audit.old_value }}</span>
+                {% elif audit.new_value %}
+                  <span class="text-success">Added: {{ audit.new_value }}</span>
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card-footer border-top">
+        {{ render_pagination(audits, 'admin.audit_logs', filters) }}
+      </div>
+      {% else %}
+        {{ empty_state('bi-shield-lock', 'No audit logs found', 'No audit entries match your current filters.') }}
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

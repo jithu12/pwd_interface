@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block title %}{{ member.display_name }} — Team Member Detail{% endblock %}
+
+{% block extra_css %}
+<style>
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-bottom: var(--space-6);
+  }
+  .page-title { font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); margin: 0; }
+  .page-subtitle { font-size: var(--font-size-md); color: var(--color-text-secondary); margin: var(--space-1) 0 0; }
+
+  .breadcrumb { background: transparent; padding: 0; margin: 0 0 var(--space-3); font-size: var(--font-size-sm); }
+  .breadcrumb-item + .breadcrumb-item::before { color: var(--color-text-tertiary); content: "/"; }
+  .breadcrumb-item a { color: var(--color-text-secondary); text-decoration: none; }
+  .breadcrumb-item a:hover { color: var(--color-brand); text-decoration: underline; }
+  .breadcrumb-item.active { color: var(--color-text-tertiary); }
+
+  .section-card {
+    border: 1px solid var(--color-border-medium);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+  }
+  .section-card .card-header {
+    background: var(--color-neutral-50);
+    border-bottom: 1px solid var(--color-border-light);
+    padding: var(--space-4) var(--space-5);
+  }
+  .section-card .card-header h2 { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); margin: 0; display: flex; align-items: center; gap: var(--space-2); }
+  .section-card .card-header i { color: var(--color-brand); font-size: 1.1rem; }
+  .section-card .card-body { padding: var(--space-5); }
+
+  .pref-item {
+    padding: var(--space-3);
+    background: var(--color-neutral-50);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md);
+    margin-bottom: var(--space-3);
+  }
+  .pref-item:last-child { margin-bottom: 0; }
+  .pref-header { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-2); }
+  .pref-title { font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); color: var(--color-text-primary); }
+  .pref-desc { font-size: var(--font-size-sm); color: var(--color-text-tertiary); margin-top: var(--space-1); }
+
+  .badge-status { padding: var(--space-1) var(--space-3); border-radius: var(--radius-full); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); text-transform: capitalize; }
+  .badge-status-private { background: var(--color-success-100); color: var(--color-success); }
+  .badge-status-manager { background: var(--color-info-100); color: var(--color-info); }
+  .badge-status-team { background: var(--color-warning-100); color: var(--color-warning); }
+  .badge-status-meeting_invites { background: var(--color-brand-100); color: var(--color-brand); }
+  .badge-status-accessibility_team { background: var(--color-neutral-100); color: var(--color-text-secondary); }
+
+  .request-list { list-style: none; padding: 0; margin: 0; }
+  .request-item {
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--color-border-light);
+    transition: background var(--transition-fast);
+  }
+  .request-item:last-child { border-bottom: none; }
+  .request-item:hover { background: var(--color-neutral-50); }
+  .request-header { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); flex-wrap: wrap; }
+  .request-ref { font-weight: var(--font-weight-semibold); color: var(--color-text-primary); text-decoration: none; }
+  .request-ref:hover { color: var(--color-brand); }
+  .request-type-badge { font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); padding: var(--space-1) var(--space-2); border-radius: var(--radius-full); text-transform: capitalize; }
+  .request-type-interpreter { background: var(--color-brand-100); color: var(--color-brand); }
+  .request-type-accommodation { background: var(--color-neutral-100); color: var(--color-text-secondary); }
+  .request-type-issue { background: var(--color-danger-100); color: var(--color-danger); }
+  .request-meta { font-size: var(--font-size-xs); color: var(--color-text-tertiary); margin-top: var(--space-1); }
+  .request-status-badge { font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); padding: var(--space-1) var(--space-2); border-radius: var(--radius-full); text-transform: capitalize; white-space: nowrap; }
+  .request-status-success { background: var(--color-success-100); color: var(--color-success); }
+  .request-status-warning { background: var(--color-warning-100); color: var(--color-warning); }
+  .request-status-info { background: var(--color-info-100); color: var(--color-info); }
+  .request-status-danger { background: var(--color-danger-100); color: var(--color-danger); }
+  .request-status-secondary { background: var(--color-neutral-100); color: var(--color-text-secondary); }
+
+  .action-group { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .btn { padding: var(--space-2) var(--space-4); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+  .btn i { font-size: 1.1rem; }
+  .btn-outline-primary { background: var(--color-neutral-0); border-color: var(--color-brand); color: var(--color-brand); }
+  .btn-outline-primary:hover { background: var(--color-brand); color: var(--color-neutral-0); }
+  .btn-outline-primary:focus { box-shadow: 0 0 0 3px var(--color-brand-100); }
+  .btn-outline-secondary { background: var(--color-neutral-0); border-color: var(--color-border-medium); color: var(--color-text-secondary); }
+  .btn-outline-secondary:hover { border-color: var(--color-brand); color: var(--color-brand); background: var(--color-brand-50); }
+  .btn-outline-secondary:focus { box-shadow: 0 0 0 3px var(--color-brand-100); }
+
+  .empty-state { text-align: center; padding: var(--space-8) var(--space-4); }
+  .empty-state p { color: var(--color-text-tertiary); font-size: var(--font-size-sm); margin: 0; }
+
+  .page-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-5);
+  }
+  @media (max-width: 1024px) {
+    .page-grid { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 1000px; margin: 0 auto; padding: var(--space-6) var(--space-8);">
+  <div class="page-header">
+    <div>
+      <nav aria-label="Breadcrumb" class="breadcrumb-nav">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="{{ url_for('manager.index') }}">Manager Dashboard</a></li>
+          <li class="breadcrumb-item active" aria-current="page">{{ member.display_name }}</li>
+        </ol>
+      </nav>
+      <h1 class="page-title">{{ member.display_name }}</h1>
+      <p class="page-subtitle">{{ member.job_title or 'No title' }} · {{ member.email }}</p>
+    </div>
+    <a href="{{ url_for('manager.team_requests') }}" class="btn btn-outline-secondary">
+      <i class="bi bi-arrow-left me-1"></i>Back to Team Requests
+    </a>
+  </div>
+
+  <div class="page-grid">
+    <!-- Preferences -->
+    <div>
+      <div class="section-card">
+        <div class="card-header">
+          <h2><i class="bi bi-person-badge"></i>Accessibility Passport</h2>
+        </div>
+        <div class="card-body">
+          {% if preferences %}
+          {% for pref in preferences %}
+          <div class="pref-item">
+            <div class="pref-header">
+              <div>
+                <div class="pref-title">{{ pref.category.value.replace('_', ' ').title() }} / {{ pref.option_key }}</div>
+                <div class="pref-desc">{{ pref.free_text }}</div>
+              </div>
+              <span class="badge-status badge-status-{{ pref.visibility.value }}">
+                {{ pref.visibility.value.replace('_', ' ').title() }}
+              </span>
+            </div>
+          </div>
+          {% endfor %}
+          {% else %}
+          <div class="empty-state"><p>No preferences set by this team member.</p></div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Request History -->
+    <div>
+      <div class="section-card">
+        <div class="card-header">
+          <h2><i class="bi bi-clock-history"></i>Request History</h2>
+        </div>
+        <div class="card-body">
+          {% if requests %}
+          <ul class="request-list">
+            {% for req in requests %}
+            <li class="request-item">
+              <div class="request-header">
+                <div>
+                  {% if req.request_type.value == 'interpreter' %}
+                  <a href="{{ url_for('interpreter.detail', request_id=req.id) }}" class="request-ref">{{ req.public_ref }}</a>
+                  <span class="request-type-badge request-type-interpreter">Interpreter</span>
+                  {% elif req.request_type.value == 'accommodation' %}
+                  <a href="{{ url_for('accommodation.detail', request_id=req.id) }}" class="request-ref">{{ req.public_ref }}</a>
+                  <span class="request-type-badge request-type-accommodation">Accommodation</span>
+                  {% elif req.request_type.value == 'issue' %}
+                  <a href="{{ url_for('issues.detail', request_id=req.id) }}" class="request-ref">{{ req.public_ref }}</a>
+                  <span class="request-type-badge request-type-issue">Issue</span>
+                  {% endif %}
+                  <div class="request-meta">{{ req.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+                </div>
+                {% set status_class = 'secondary' %}
+                {% if req.status.value in ['approved', 'assigned', 'in_progress', 'completed', 'resolved', 'verified'] %}
+                {% set status_class = 'success' %}
+                {% elif req.status.value in ['in_review', 'needs_information', 'triaged', 'reopened', 'assigned', 'in_progress'] %}
+                {% set status_class = 'warning' %}
+                {% elif req.status.value in ['applied', 'reported'] %}
+                {% set status_class = 'info' %}
+                {% elif req.status.value in ['declined', 'cancelled'] %}
+                {% set status_class = 'danger' %}
+                {% endif %}
+                <span class="request-status-badge request-status-{{ status_class }}">
+                  {{ req.status.value.replace('_', ' ').title() }}
+                </span>
+              </div>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <div class="empty-state"><p>No requests submitted by this team member.</p></div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="section-card">
+    <div class="card-header">
+      <h2><i class="bi bi-lightning"></i>Quick Actions</h2>
+    </div>
+    <div class="card-body">
+      <div class="action-group">
+        <a href="{{ url_for('preferences.index') }}" class="btn btn-outline-primary" target="_blank">
+          <i class="bi bi-person-badge me-1"></i>View My Passport
+        </a>
+        <a href="{{ url_for('knowledge.index') }}" class="btn btn-outline-secondary" target="_blank">
+          <i class="bi bi-book me-1"></i>Accessibility Toolkit
+        </a>
+        <a href="{{ url_for('manager.team_requests') }}" class="btn btn-outline-secondary">
+          <i class="bi bi-list-ul me-1"></i>Back to Team Requests
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

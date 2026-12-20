@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import action_button, breadcrumb, badge, status_badge with context %}
+
+{% block title %}{{ media.title or media.original_filename }} — Media Library{% endblock %}
+
+{% block extra_css %}
+<style>
+  .video-container { position: relative; width: 100%; aspect-ratio: 16/9; background: #000; border-radius: var(--radius-lg); overflow: hidden; }
+  .video-container video { width: 100%; height: 100%; display: block; }
+  .video-placeholder { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--color-neutral-100); color: var(--color-text-tertiary); }
+  .video-placeholder svg { width: 64px; height: 64px; margin-bottom: var(--space-3); }
+  .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4); }
+  .info-item { display: flex; flex-direction: column; gap: var(--space-1); }
+  .info-item label { font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; }
+  .info-item .value { font-size: var(--font-size-sm); color: var(--color-text-primary); word-break: break-all; }
+  .section-card { border: 1px solid var(--color-border-medium); border-radius: var(--radius-xl); margin-bottom: var(--space-5); }
+  .section-card .card-header { background: var(--color-neutral-50); border-bottom: 1px solid var(--color-border-light); padding: var(--space-4) var(--space-5); }
+  .section-card .card-header h2 { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); margin: 0; }
+  .section-card .card-body { padding: var(--space-5); }
+  .actions-bar { display: flex; gap: var(--space-2); flex-wrap: wrap; padding-top: var(--space-4); border-top: 1px solid var(--color-border-light); }
+</style>
+{% endblock %}
+
+{% block content %}
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-header-content">
+      {{ breadcrumb([
+        {'label': 'Home', 'url': url_for('employee.home')},
+        {'label': 'Media Library', 'url': url_for('media.library')},
+        {'label': media.title or media.original_filename}
+      ]) }}
+      <h1 class="page-title">{{ media.title or media.original_filename }}</h1>
+      <p class="page-subtitle">Uploaded {{ media.uploaded_at.strftime('%b %d, %Y %H:%M') }} by {{ media.uploaded_by.display_name }}</p>
+    </div>
+    <div class="page-header-actions">
+      {% if media.is_published %}
+      <span class="badge badge-success"><svg class="icon" aria-hidden="true"><use xlink:href="#icon-check-circle"></use></svg>Published</span>
+      {% else %}
+      <span class="badge badge-warning"><svg class="icon" aria-hidden="true"><use xlink:href="#icon-hourglass"></use></svg>Draft</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Video Player -->
+  <div class="card section-card mb-5">
+    <div class="card-body p-0">
+      <div class="video-container">
+        <video controls playsinline preload="metadata" id="mediaPlayer">
+          <source src="{{ url_for('media.serve_video', media_id=media.id) }}" type="{{ media.mime_type }}">
+          Your browser does not support the video tag.
+        </video>
+        <div class="video-placeholder d-none" id="videoPlaceholder">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-film"></use></svg>
+          <span>Video preview not available</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-main-sidebar">
+    <!-- Main Info -->
+    <div>
+      <!-- Metadata -->
+      <div class="card section-card">
+        <div class="card-header"><h2>File Information</h2></div>
+        <div class="card-body">
+          <div class="info-grid">
+            <div class="info-item"><label>Original Filename</label><div class="value">{{ media.original_filename }}</div></div>
+            <div class="info-item"><label>Stored Filename</label><div class="value" style="font-family: var(--font-family-mono);">{{ media.filename }}</div></div>
+            <div class="info-item"><label>Format</label><div class="value">{{ media.file_format.upper() }}</div></div>
+            <div class="info-item"><label>MIME Type</label><div class="value">{{ media.mime_type }}</div></div>
+            <div class="info-item"><label>File Size</label><div class="value">{{ media.formatted_size }}</div></div>
+            <div class="info-item"><label>Duration</label><div class="value">{{ media.formatted_duration }}</div></div>
+            {% if media.width and media.height %}
+            <div class="info-item"><label>Resolution</label><div class="value">{{ media.width }} × {{ media.height }}</div></div>
+            {% endif %}
+            <div class="info-item"><label>Uploaded By</label><div class="value">{{ media.uploaded_by.display_name }}</div></div>
+            <div class="info-item"><label>Uploaded At</label><div class="value">{{ media.uploaded_at.strftime('%b %d, %Y %H:%M') }}</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Description -->
+      {% if media.description %}
+      <div class="card section-card">
+        <div class="card-header"><h2>Description</h2></div>
+        <div class="card-body">
+          <p style="white-space: pre-wrap;">{{ media.description }}</p>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Sidebar -->
+    <div>
+      <!-- Actions -->
+      <div class="card section-card">
+        <div class="card-header"><h2>Actions</h2></div>
+        <div class="card-body">
+          <div class="actions-bar flex-column">
+            <a href="{{ url_for('media.serve_video', media_id=media.id) }}" target="_blank" class="btn btn-outline-primary w-100">
+              <svg class="icon" aria-hidden="true"><use xlink:href="#icon-window"></use></svg>
+              Open in New Tab
+            </a>
+            {% if current_user.has_permission('media:manage') or current_user.id == media.uploaded_by_id %}
+            <a href="{{ url_for('media.edit', media_id=media.id) }}" class="btn btn-outline-secondary w-100">
+              <svg class="icon" aria-hidden="true"><use xlink:href="#icon-pencil"></use></svg>
+              Edit Metadata
+            </a>
+            <form method="POST" action="{{ url_for('media.delete', media_id=media.id) }}" style="display: inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="btn btn-outline-danger w-100" onclick="return confirm('Delete this video permanently? This cannot be undone.')">
+                <svg class="icon" aria-hidden="true"><use xlink:href="#icon-trash"></use></svg>
+                Delete Video
+              </button>
+            </form>
+            {% endif %}
+            <a href="{{ url_for('media.library') }}" class="btn btn-link text-decoration-none w-100 text-start">
+              <svg class="icon" aria-hidden="true"><use xlink:href="#icon-arrow-left"></use></svg>
+              Back to Library
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Usage -->
+      <div class="card section-card">
+        <div class="card-header"><h2>Usage</h2></div>
+        <div class="card-body">
+          <p class="text-muted small mb-3">Copy the URL below to embed this video in guides or share with authorized users.</p>
+          <div class="input-group mb-3">
+            <input type="text" class="form-control form-control-sm" id="videoUrl" value="{{ url_for('media.serve_video', media_id=media.id, _external=True) }}" readonly>
+            <button class="btn btn-outline-secondary btn-sm" type="button" id="copyVideoUrlBtn" aria-label="Copy video URL">
+              <svg class="icon" aria-hidden="true"><use xlink:href="#icon-clipboard"></use></svg>
+            </button>
+          </div>
+          <div class="form-text">
+            <svg class="icon" style="width: 14px; height: 14px;" aria-hidden="true"><use xlink:href="#icon-info-circle"></use></svg>
+            Access requires authentication. Unpublished videos only accessible to uploader and media coordinators.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function() {
+    'use strict';
+
+    const player = document.getElementById('mediaPlayer');
+    const placeholder = document.getElementById('videoPlaceholder');
+
+    if (player && placeholder) {
+      player.addEventListener('error', function() {
+        player.style.display = 'none';
+        placeholder.classList.remove('d-none');
+      });
+      player.addEventListener('loadeddata', function() {
+        player.style.display = 'block';
+        placeholder.classList.add('d-none');
+      });
+    }
+
+    const copyBtn = document.getElementById('copyVideoUrlBtn');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', function() {
+        const input = document.getElementById('videoUrl');
+        if (!input) return;
+        const original = copyBtn.innerHTML;
+        const showCopied = function() {
+          copyBtn.innerHTML = '<svg class="icon" aria-hidden="true"><use xlink:href="#icon-check"></use></svg>';
+          copyBtn.classList.remove('btn-outline-secondary');
+          copyBtn.classList.add('btn-success');
+          setTimeout(function() {
+            copyBtn.innerHTML = original;
+            copyBtn.classList.remove('btn-success');
+            copyBtn.classList.add('btn-outline-secondary');
+          }, 1500);
+        };
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(input.value).then(showCopied);
+        } else {
+          input.select();
+          document.execCommand('copy');
+          showCopied();
+        }
+      });
+    }
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import breadcrumb with context %}
+
+{% block title %}{{ meta.title }} — Accessibility Hub{% endblock %}
+
+{% block extra_css %}
+<style>
+  .guide-empty-wrap { max-width: 720px; margin: 0 auto; }
+  .guide-empty-card {
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-2xl);
+    padding: var(--space-10) var(--space-8);
+    text-align: center;
+    box-shadow: var(--shadow-sm);
+    margin-top: var(--space-4);
+  }
+  .guide-empty-icon {
+    width: 72px;
+    height: 72px;
+    border-radius: 20px;
+    margin: 0 auto var(--space-5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-brand-50);
+    color: var(--color-brand);
+    border: 1px solid var(--color-brand-100);
+  }
+  .guide-empty-icon svg { width: 34px; height: 34px; }
+  .guide-empty-card h1 {
+    font-size: var(--font-size-2xl);
+    margin: var(--space-3) 0 var(--space-2);
+  }
+  .guide-empty-card p {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-md);
+    line-height: var(--line-height-relaxed);
+    margin: 0 auto var(--space-6);
+    max-width: 50ch;
+  }
+  .guide-empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    justify-content: center;
+  }
+  @media (max-width: 520px) {
+    .guide-empty-card { padding: var(--space-8) var(--space-5); }
+    .guide-empty-actions .btn { width: 100%; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="guide-empty-wrap">
+  {{ breadcrumb([
+    {'label': 'Home', 'url': url_for('employee.home')},
+    {'label': 'Accessibility Toolkit', 'url': url_for('knowledge.index')},
+    {'label': meta.title}
+  ]) }}
+
+  <section class="guide-empty-card">
+    <div class="guide-empty-icon" aria-hidden="true">
+      <svg class="icon"><use xlink:href="#icon-{{ meta.icon }}"></use></svg>
+    </div>
+    <span class="badge badge-info">Coming Soon</span>
+    <h1>{{ meta.title }}</h1>
+    <p>{{ meta.description }}</p>
+
+    <div class="guide-empty-actions">
+      {% if can_manage %}
+      <a href="{{ url_for('knowledge.admin_create_guide', slug=slug, title=meta.title, category=meta.category) }}" class="btn btn-primary">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-plus-lg"></use></svg>
+        <span>Create This Guide</span>
+      </a>
+      {% endif %}
+
+      {% if slug == 'feedback' %}
+      <a href="mailto:accessibility-support@sg.com?subject=Accessibility%20Hub%20Feedback" class="btn btn-primary">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-envelope"></use></svg>
+        <span>Email Feedback</span>
+      </a>
+      {% endif %}
+
+      <a href="{{ url_for('knowledge.index') }}" class="btn btn-outline-secondary">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-arrow-left"></use></svg>
+        <span>Back to Toolkit</span>
+      </a>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import action_button, breadcrumb, badge, status_badge, avatar with context %}
+
+{% block title %}{{ user.display_name }} — Admin{% endblock %}
+
+{% block content %}
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-header-content">
+      {{ breadcrumb([
+        {'label': 'Home', 'url': url_for('employee.home')},
+        {'label': 'Admin', 'url': url_for('admin.index')},
+        {'label': 'Users', 'url': url_for('admin.users')},
+        {'label': user.display_name}
+      ]) }}
+      <h1 class="page-title">{{ user.display_name }}</h1>
+      <p class="page-subtitle">{{ user.email }}</p>
+    </div>
+    <div class="page-header-actions">
+      {{ action_button(url_for('admin.edit_user', user_id=user.id), 'Edit', variant='outline-secondary', icon='pencil') }}
+      {{ action_button(url_for('admin.users'), 'Back to Users', variant='outline-secondary', icon='arrow-left') }}
+    </div>
+  </div>
+
+  <div class="grid grid-main-sidebar">
+    <!-- Profile Sidebar -->
+    <div>
+      <div class="card">
+        <div class="card-header"><h2 class="mb-0">Profile</h2></div>
+        <div class="card-body">
+          <div class="d-flex align-items-center gap-3 mb-4">
+            {{ avatar(user, size='xl') }}
+            <div class="flex-grow-1">
+              <h4 class="mb-1">{{ user.display_name }}</h4>
+              <div class="text-muted small">{{ user.email }}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-2">
+            <div><label class="form-label text-xs text-tertiary text-uppercase ls-wide fw-medium">Job Title</label><div class="fw-medium">{{ user.job_title or '—' }}</div></div>
+            <div><label class="form-label text-xs text-tertiary text-uppercase ls-wide fw-medium">Department</label><div class="fw-medium">{{ user.department or '—' }}</div></div>
+            <div><label class="form-label text-xs text-tertiary text-uppercase ls-wide fw-medium">Office</label><div class="fw-medium text-capitalize">{{ user.sg_office or '—' }}</div></div>
+            <div><label class="form-label text-xs text-tertiary text-uppercase ls-wide fw-medium">Status</label><div class="fw-medium">{{ status_badge('active' if user.is_active else 'inactive') }}</div></div>
+            <div><label class="form-label text-xs text-tertiary text-uppercase ls-wide fw-medium">Created</label><div class="fw-medium">{{ user.created_at.strftime('%b %d, %Y') }}</div></div>
+            <div><label class="form-label text-xs text-tertiary text-uppercase ls-wide fw-medium">Last Login</label><div class="fw-medium">{{ user.last_login_at.strftime('%b %d, %Y %H:%M') if user.last_login_at else 'Never' }}</div></div>
+          </div>
+        </div>
+        <div class="card-footer border-top">
+          <form method="POST" action="{{ url_for('admin.toggle_user', user_id=user.id) }}" class="w-100" onsubmit="return confirm('Are you sure you want to {{ 'deactivate' if user.is_active else 'activate' }} this user?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-{{ 'outline-warning' if user.is_active else 'outline-success' }} w-100">
+              <svg class="icon" aria-hidden="true"><use xlink:href="#icon-{{ 'person-x' if user.is_active else 'person-check' }}"></use></svg>
+              {{ 'Deactivate' if user.is_active else 'Activate' }} User
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div>
+      <!-- Roles -->
+      <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h2 class="mb-0">Assigned Roles</h2>
+          {% if current_user.has_permission('admin:roles:assign') %}
+          <a href="{{ url_for('admin.edit_user', user_id=user.id) }}" class="btn btn-sm btn-outline-primary">
+            <svg class="icon" aria-hidden="true"><use xlink:href="#icon-pencil"></use></svg>
+            Manage
+          </a>
+          {% endif %}
+        </div>
+        <div class="card-body">
+          {% if user_roles %}
+          <div class="grid grid-2">
+            {% for ur, role, team in user_roles %}
+            {% if ur.is_active %}
+            <div>
+              <div class="card h-100">
+                <div class="card-body">
+                  <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
+                    <div>
+                      <div class="fw-medium">{{ role.name }}</div>
+                      {% if role.description %}
+                      <div class="text-sm text-tertiary">{{ role.description }}</div>
+                      {% endif %}
+                    </div>
+                  </div>
+                  <div class="d-flex flex-wrap gap-2 text-xs text-tertiary">
+                    <span class="d-flex align-items-center gap-1"><svg class="icon" style="width: 14px; height: 14px;" aria-hidden="true"><use xlink:href="#icon-{{ 'building' if team else 'globe' }}"></use></svg>{{ team.name if team else 'Global' }}</span>
+                    {% if ur.granted_by %}
+                    <span class="d-flex align-items-center gap-1"><svg class="icon" style="width: 14px; height: 14px;" aria-hidden="true"><use xlink:href="#icon-person"></use></svg>Assigned by {{ ur.granted_by.display_name }}</span>
+                    {% endif %}
+                    {% if ur.granted_at %}
+                    <span class="d-flex align-items-center gap-1"><svg class="icon" style="width: 14px; height: 14px;" aria-hidden="true"><use xlink:href="#icon-calendar"></use></svg>{{ ur.granted_at.strftime('%b %d, %Y') }}</span>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="text-center py-4 text-muted">No roles assigned.</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Recent Requests -->
+      <div class="card">
+        <div class="card-header"><h2 class="mb-0">Recent Requests</h2></div>
+        <div class="card-body p-0">
+          {% if requests %}
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th style="width: 80px;">ID</th>
+                  <th>Type</th>
+                  <th>Title</th>
+                  <th style="width: 120px;">Status</th>
+                  <th style="width: 100px;">Priority</th>
+                  <th style="width: 120px;">Created</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for req in requests %}
+                <tr>
+                  <td><a href="{{ url_for('employee.request_detail', request_id=req.id) }}" class="fw-medium">{{ req.public_ref }}</a></td>
+                  <td>{{ badge(req.request_type.value, {'interpreter': 'info', 'accommodation': 'success', 'issue': 'warning'}) }}</td>
+                  <td>{{ req.interpreter_detail.meeting_title if req.interpreter_detail else (req.accommodation_detail.subcategory.replace('_', ' ').title() if req.accommodation_detail else (req.issue_detail.affected_system if req.issue_detail else '—')) }}</td>
+                  <td>{{ status_badge(req.status.value) }}</td>
+                  <td>{{ badge(req.priority.value, {'low': 'success', 'medium': 'info', 'high': 'warning', 'urgent': 'danger'}) }}</td>
+                  <td class="text-muted text-nowrap">{{ req.created_at.strftime('%b %d, %Y') }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="text-center py-4 text-muted">No requests submitted.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,470 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import avatar, render_pagination with context %}
+
+{% block title %}Community Feed{% endblock %}
+
+{% block extra_css %}
+<style>
+  .community-hero {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #2563eb 100%);
+    color: var(--color-white);
+    border-radius: var(--radius-2xl);
+    padding: var(--space-7) var(--space-8);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-5);
+    flex-wrap: wrap;
+    margin-bottom: var(--space-6);
+    box-shadow: var(--shadow-lg);
+    position: relative;
+    overflow: hidden;
+  }
+  .community-hero::after {
+    content: "";
+    position: absolute;
+    width: 300px;
+    height: 300px;
+    right: -60px;
+    top: -110px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .community-hero-content { max-width: 60ch; position: relative; z-index: 1; }
+  .community-hero h1 { color: var(--color-white); font-size: clamp(1.5rem, 2.5vw, 2.1rem); margin: 0 0 var(--space-2); letter-spacing: -0.02em; }
+  .community-hero p { color: rgba(241, 245, 249, 0.88); font-size: var(--font-size-sm); margin: 0; }
+  .community-hero-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; position: relative; z-index: 1; }
+
+  .community-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+  }
+  .category-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .cat-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-full);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-secondary);
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border-medium);
+    text-decoration: none;
+    transition: all var(--transition-fast);
+  }
+  .cat-pill:hover { border-color: var(--color-brand); color: var(--color-brand); text-decoration: none; }
+  .cat-pill.active {
+    background: var(--color-brand);
+    border-color: var(--color-brand);
+    color: var(--color-white);
+  }
+
+  .community-search {
+    display: flex;
+    gap: var(--space-2);
+    flex: 0 1 320px;
+    min-width: 240px;
+  }
+  .community-search .form-control { min-height: 36px; border-radius: var(--radius-full); padding-left: var(--space-4); }
+  .community-search .btn { border-radius: var(--radius-full); min-height: 36px; padding: 0 var(--space-4); }
+
+  /* Featured post card */
+  .featured-post {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-2xl);
+    overflow: hidden;
+    margin-bottom: var(--space-6);
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
+  }
+  .featured-post:hover { box-shadow: var(--shadow-lg); border-color: var(--color-brand-200); }
+  .featured-media {
+    position: relative;
+    min-height: 280px;
+    background: linear-gradient(135deg, #1e293b 0%, #1d4ed8 100%);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .featured-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform var(--transition-slow);
+  }
+  .featured-post:hover .featured-media img { transform: scale(1.03); }
+  .featured-body {
+    padding: var(--space-7);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-3);
+  }
+  .featured-title {
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-bold);
+    line-height: 1.25;
+    margin: 0;
+  }
+  .featured-title a { color: var(--color-text-primary); text-decoration: none; }
+  .featured-title a:hover { color: var(--color-brand); }
+  .featured-excerpt { color: var(--color-text-secondary); font-size: var(--font-size-sm); line-height: 1.65; margin: 0; }
+
+  /* Feed Grid */
+  .post-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-5);
+    margin-bottom: var(--space-6);
+  }
+  .post-card {
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow-xs);
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+  }
+  .post-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--color-brand-200);
+  }
+  .post-cover {
+    display: block;
+    aspect-ratio: 16/10;
+    background: linear-gradient(135deg, #0f172a 0%, #1e40af 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  .post-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform var(--transition-slow);
+  }
+  .post-card:hover .post-cover img { transform: scale(1.04); }
+  .post-cover-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, 0.55);
+  }
+  .post-cover-placeholder svg { width: 42px; height: 42px; }
+  .post-pin-badge {
+    position: absolute;
+    top: var(--space-3);
+    left: var(--space-3);
+    background: rgba(15, 23, 42, 0.85);
+    color: var(--color-white);
+    font-size: 11px;
+    font-weight: var(--font-weight-semibold);
+    padding: 3px var(--space-2);
+    border-radius: var(--radius-full);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .post-body {
+    padding: var(--space-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    flex: 1 1 auto;
+  }
+  .post-title {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+    line-height: 1.3;
+    margin: 0;
+  }
+  .post-title a { color: var(--color-text-primary); text-decoration: none; }
+  .post-title a:hover { color: var(--color-brand); }
+  .post-excerpt {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+    line-height: 1.6;
+    margin: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .post-footer {
+    margin-top: auto;
+    padding: var(--space-3) var(--space-5);
+    border-top: 1px solid var(--color-border-light);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    background: var(--color-neutral-50);
+  }
+  .post-author {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .post-author-meta { min-width: 0; }
+  .post-author-name {
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .post-date {
+    font-size: 11px;
+    color: var(--color-text-tertiary);
+    white-space: nowrap;
+  }
+  .like-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--color-white);
+    border: 1px solid var(--color-border-medium);
+    border-radius: var(--radius-full);
+    padding: 4px 10px;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    flex-shrink: 0;
+  }
+  .like-btn:hover { border-color: var(--color-danger); color: var(--color-danger); background: var(--color-danger-50); }
+  .like-btn.liked { border-color: var(--color-danger-border); color: var(--color-danger); background: var(--color-danger-50); }
+  .like-btn svg { width: 14px; height: 14px; }
+
+  @media (max-width: 1100px) {
+    .post-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .featured-post { grid-template-columns: 1fr; }
+    .featured-media { min-height: 220px; }
+  }
+  @media (max-width: 680px) {
+    .post-grid { grid-template-columns: 1fr; }
+    .community-hero { padding: var(--space-5); }
+    .featured-body { padding: var(--space-5); }
+    .community-search { flex: 1 1 100%; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-container">
+  <!-- Hero -->
+  <section class="community-hero">
+    <div class="community-hero-content">
+      <p class="hero-eyebrow">Employee Social Feed</p>
+      <h1>Community &amp; Stories</h1>
+      <p>Updates, inclusion stories, events, and accessibility highlights shared by our team.</p>
+    </div>
+    {% if can_manage %}
+    <div class="community-hero-actions">
+      <a href="{{ url_for('community.create') }}" class="btn btn-hero-primary">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-plus-lg"></use></svg>
+        <span>New Post</span>
+      </a>
+      <a href="{{ url_for('community.manage') }}" class="btn btn-hero-secondary">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-pencil"></use></svg>
+        <span>Manage Posts</span>
+      </a>
+    </div>
+    {% endif %}
+  </section>
+
+  <!-- Filters & Search -->
+  <div class="community-toolbar">
+    <nav class="category-pills" aria-label="Filter posts by category">
+      <a href="{{ url_for('community.index', q=search or None) }}" class="cat-pill {% if not active_category %}active{% endif %}">All</a>
+      {% for cat, label in categories.items() %}
+      <a href="{{ url_for('community.index', category=cat.value, q=search or None) }}" class="cat-pill {% if active_category == cat.value %}active{% endif %}">{{ label }}</a>
+      {% endfor %}
+    </nav>
+
+    <form method="get" action="{{ url_for('community.index') }}" class="community-search" role="search">
+      {% if active_category %}
+      <input type="hidden" name="category" value="{{ active_category }}">
+      {% endif %}
+      <input type="search" name="q" class="form-control" value="{{ search }}" placeholder="Search posts..." aria-label="Search community posts">
+      <button type="submit" class="btn btn-primary" aria-label="Search">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-search"></use></svg>
+      </button>
+    </form>
+  </div>
+
+  <!-- Featured Post -->
+  {% if featured_post %}
+  <article class="featured-post">
+    <a href="{{ url_for('community.detail', slug=featured_post.slug) }}" class="featured-media" aria-label="Read {{ featured_post.title }}">
+      {% if featured_post.image_filename %}
+      <img src="{{ url_for('community.serve_image', post_id=featured_post.id) }}" alt="{{ featured_post.title }}" loading="lazy">
+      {% else %}
+      <div class="post-cover-placeholder"><svg class="icon" style="width: 56px; height: 56px;" aria-hidden="true"><use xlink:href="#icon-newspaper"></use></svg></div>
+      {% endif %}
+      {% if featured_post.is_pinned %}
+      <span class="post-pin-badge"><svg class="icon" style="width: 12px; height: 12px;" aria-hidden="true"><use xlink:href="#icon-pin"></use></svg>Pinned</span>
+      {% endif %}
+    </a>
+    <div class="featured-body">
+      <div class="d-flex align-center gap-2 flex-wrap">
+        <span class="badge badge-brand">{{ featured_post.category_label }}</span>
+        <span class="text-xs text-tertiary">{{ featured_post.read_time_minutes }} min read</span>
+      </div>
+      <h2 class="featured-title"><a href="{{ url_for('community.detail', slug=featured_post.slug) }}">{{ featured_post.title }}</a></h2>
+      <p class="featured-excerpt">{{ featured_post.excerpt }}</p>
+      <div class="d-flex justify-between align-center flex-wrap gap-3 mt-2 pt-3 border-top">
+        <div class="post-author">
+          {{ avatar(featured_post.author, size='sm') }}
+          <div class="post-author-meta">
+            <div class="post-author-name">{{ featured_post.author.display_name }}</div>
+            <div class="post-date">{{ featured_post.created_at.strftime('%b %d, %Y') }}</div>
+          </div>
+        </div>
+        <div class="d-flex align-center gap-2">
+          <form method="post" action="{{ url_for('community.toggle_like', post_id=featured_post.id) }}" class="js-like-form" data-post-id="{{ featured_post.id }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% set liked = featured_post.is_liked_by(current_user.id) %}
+            <button type="submit" class="like-btn {% if liked %}liked{% endif %}" aria-pressed="{{ 'true' if liked else 'false' }}" aria-label="Like {{ featured_post.title }}">
+              <svg class="icon" aria-hidden="true"><use xlink:href="#icon-{{ 'heart-fill' if liked else 'heart' }}"></use></svg>
+              <span class="like-count">{{ featured_post.like_count }}</span>
+            </button>
+          </form>
+          <a href="{{ url_for('community.detail', slug=featured_post.slug) }}" class="btn btn-sm btn-primary">Read Post</a>
+        </div>
+      </div>
+    </div>
+  </article>
+  {% endif %}
+
+  <!-- Feed Grid -->
+  {% if posts %}
+  <div class="post-grid">
+    {% for post in posts %}
+    <article class="post-card">
+      <a href="{{ url_for('community.detail', slug=post.slug) }}" class="post-cover" aria-label="Read {{ post.title }}">
+        {% if post.image_filename %}
+        <img src="{{ url_for('community.serve_image', post_id=post.id) }}" alt="{{ post.title }}" loading="lazy">
+        {% else %}
+        <div class="post-cover-placeholder"><svg class="icon" aria-hidden="true"><use xlink:href="#icon-image"></use></svg></div>
+        {% endif %}
+        {% if post.is_pinned %}
+        <span class="post-pin-badge"><svg class="icon" style="width: 11px; height: 11px;" aria-hidden="true"><use xlink:href="#icon-pin"></use></svg>Pinned</span>
+        {% endif %}
+      </a>
+      <div class="post-body">
+        <div class="d-flex justify-between align-center gap-2">
+          <span class="badge badge-neutral">{{ post.category_label }}</span>
+          <span class="text-xs text-tertiary">{{ post.read_time_minutes }} min read</span>
+        </div>
+        <h3 class="post-title"><a href="{{ url_for('community.detail', slug=post.slug) }}">{{ post.title }}</a></h3>
+        <p class="post-excerpt">{{ post.excerpt }}</p>
+      </div>
+      <div class="post-footer">
+        <div class="post-author">
+          {{ avatar(post.author, size='xs') }}
+          <div class="post-author-meta">
+            <div class="post-author-name">{{ post.author.display_name }}</div>
+            <div class="post-date">{{ post.created_at.strftime('%b %d, %Y') }}</div>
+          </div>
+        </div>
+        <form method="post" action="{{ url_for('community.toggle_like', post_id=post.id) }}" class="js-like-form" data-post-id="{{ post.id }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {% set liked = post.is_liked_by(current_user.id) %}
+          <button type="submit" class="like-btn {% if liked %}liked{% endif %}" aria-pressed="{{ 'true' if liked else 'false' }}" aria-label="Like {{ post.title }}">
+            <svg class="icon" aria-hidden="true"><use xlink:href="#icon-{{ 'heart-fill' if liked else 'heart' }}"></use></svg>
+            <span class="like-count">{{ post.like_count }}</span>
+          </button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% elif not featured_post %}
+  <div class="card">
+    <div class="empty-state empty-state-lg">
+      <div class="empty-state-icon" aria-hidden="true">
+        <svg class="icon" style="width: 56px; height: 56px;"><use xlink:href="#icon-newspaper"></use></svg>
+      </div>
+      <h2 class="empty-state-title">No posts yet</h2>
+      <p class="empty-state-desc">
+        {% if search or active_category %}
+          No posts match your current search or category filter.
+        {% else %}
+          Stories, news, and accessibility highlights shared by the team will appear here.
+        {% endif %}
+      </p>
+      {% if search or active_category %}
+      <a href="{{ url_for('community.index') }}" class="btn btn-outline-secondary">Clear Filters</a>
+      {% elif can_manage %}
+      <a href="{{ url_for('community.create') }}" class="btn btn-primary">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-plus-lg"></use></svg>
+        <span>Publish First Post</span>
+      </a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if pagination.pages > 1 %}
+  <div class="mt-4">
+    {{ render_pagination(pagination, 'community.index', {'category': active_category or None, 'q': search or None}) }}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function() {
+    'use strict';
+    document.querySelectorAll('.js-like-form').forEach(function(form) {
+      form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const btn = form.querySelector('.like-btn');
+        const countEl = form.querySelector('.like-count');
+        const useEl = form.querySelector('use');
+        const fd = new FormData(form);
+        try {
+          const res = await fetch(form.action, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'fetch', 'Accept': 'application/json' },
+            body: fd
+          });
+          if (!res.ok) return;
+          const data = await res.json();
+          btn.classList.toggle('liked', data.liked);
+          btn.setAttribute('aria-pressed', data.liked.toString());
+          if (useEl) useEl.setAttribute('xlink:href', data.liked ? '#icon-heart-fill' : '#icon-heart');
+          if (countEl) countEl.textContent = data.count;
+        } catch (err) {
+          form.submit();
+        }
+      });
+    });
+  })();
+</script>
+{% endblock %}

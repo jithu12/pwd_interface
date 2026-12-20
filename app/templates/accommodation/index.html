@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import render_stats_card, status_badge, empty_state, action_button, breadcrumb, badge with context %}
+
+{% block title %}Accommodation Requests — Accessibility Hub{% endblock %}
+
+{% block content %}
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-header-content">
+      {{ breadcrumb([
+        {'label': 'Home', 'url': url_for('employee.home')},
+        {'label': 'Accommodation Requests', 'url': url_for('accommodation.index')},
+        {'label': 'My Requests'}
+      ]) }}
+      <h1 class="page-title">Accommodation Requests</h1>
+      <p class="page-subtitle">View and manage {% if current_user.has_permission('accommodation:coordinate') %}all{% else %}your{% endif %} workplace accommodation requests</p>
+    </div>
+    {% if current_user.has_permission('accommodation:submit_self') or current_user.has_permission('accommodation:submit_on_behalf') %}
+    <div class="page-header-actions">
+      {{ action_button(url_for('accommodation.create'), 'New Request', variant='primary', icon='plus') }}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Stats Row -->
+  {% if requests %}
+  <div class="stats-grid">
+    {{ render_stats_card('Total', requests|length, 'bi-list-ul', 'primary') }}
+    {{ render_stats_card('In Progress', (status_counts.get('applied', 0) + status_counts.get('in_review', 0) + status_counts.get('needs_information', 0) + status_counts.get('approved', 0) + status_counts.get('assigned', 0) + status_counts.get('in_progress', 0)), 'bi-hourglass-split', 'info') }}
+    {{ render_stats_card('Completed', status_counts.get('completed', 0), 'bi-flag-fill', 'brand') }}
+    {{ render_stats_card('Declined', (status_counts.get('declined', 0) + status_counts.get('cancelled', 0)), 'bi-x-circle', 'danger') }}
+  </div>
+  {% endif %}
+
+  <!-- Requests Table -->
+  <div class="card section-card">
+    {% if requests %}
+    <div class="card-body p-0">
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Reference</th>
+              <th scope="col">Subject</th>
+              <th scope="col">Category</th>
+              <th scope="col">Subcategory</th>
+              <th scope="col">Needed By</th>
+              <th scope="col">Duration</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for req in requests %}
+            <tr>
+              <td>
+                <a href="{{ url_for('accommodation.detail', request_id=req.id) }}" class="fw-semibold text-decoration-none">{{ req.public_ref }}</a>
+              </td>
+              <td>
+                {{ req.subject.display_name }}
+                {% if req.requester_id != req.subject_id %}
+                <br><small class="text-muted">Requested by {{ req.requester.display_name }}</small>
+                {% endif %}
+              </td>
+              <td>
+                {% if req.accommodation_detail %}
+                {{ badge(req.accommodation_detail.category.value.replace('_', ' ').title(), 'secondary')|safe }}
+                {% else %}—{% endif %}
+              </td>
+              <td>
+                {% if req.accommodation_detail %}
+                {{ req.accommodation_detail.subcategory.replace('_', ' ').title() }}
+                {% else %}—{% endif %}
+              </td>
+              <td>
+                {% if req.accommodation_detail and req.accommodation_detail.needed_by %}
+                {{ req.accommodation_detail.needed_by.strftime('%b %d, %Y') }}
+                {% else %}<span class="text-muted">Not specified</span>{% endif %}
+              </td>
+              <td>
+                {% if req.accommodation_detail %}
+                {{ badge(req.accommodation_detail.duration_type.value.replace('_', ' ').title(), 'info')|safe }}
+                {% else %}—{% endif %}
+              </td>
+              <td>
+                {{ status_badge(req.status.value)|safe }}
+              </td>
+              <td class="text-end">
+                <a href="{{ url_for('accommodation.detail', request_id=req.id) }}" class="btn btn-sm btn-outline-primary">
+                  <svg class="icon" aria-hidden="true"><use xlink:href="#icon-eye"></use></svg>
+                  View
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% else %}
+    <div class="card-body text-center py-8">
+      {% if current_user.has_permission('accommodation:submit_self') or current_user.has_permission('accommodation:submit_on_behalf') %}
+      {{ empty_state('bi-tools', 'No accommodation requests yet', 'Create your first workplace accommodation request.', url_for('accommodation.create'), 'Request Accommodation', 'large') }}
+      {% else %}
+      {{ empty_state('bi-tools', 'No accommodation requests yet', 'Workplace accommodation requests will appear here once submitted.', size='large') }}
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+{% endblock %}

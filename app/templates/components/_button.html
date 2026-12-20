@@ -1,0 +1,21 @@
+{# Button component #}
+{% macro button(label, type="button", variant="primary", size="default", disabled=false, icon=None, icon_position="left", **attrs) -%}
+  <button type="{{ type }}"
+          class="btn btn-{{ variant }} {% if size != 'default' %}btn-{{ size }}{% endif %}"
+          {% if disabled %}disabled{% endif %}
+          {% for key, value in attrs.items() %} {{ key }}="{{ value }}"{% endfor %}>
+    {% if icon and icon_position == 'left' %}<span aria-hidden="true">{{ icon }}</span>{% endif %}
+    <span>{{ label }}</span>
+    {% if icon and icon_position == 'right' %}<span aria-hidden="true">{{ icon }}</span>{% endif %}
+  </button>
+{%- endmacro %}
+
+{% macro link_button(label, url, variant="primary", size="default", disabled=false, icon=None, **attrs) -%}
+  <a href="{{ url }}"
+     class="btn btn-{{ variant }} {% if size != 'default' %}btn-{{ size }}{% endif %}"
+     {% if disabled %}aria-disabled="true" tabindex="-1"{% endif %}
+     {% for key, value in attrs.items() %} {{ key }}="{{ value }}"{% endfor %}>
+    {% if icon %}<span aria-hidden="true">{{ icon }}</span>{% endif %}
+    <span>{{ label }}</span>
+  </a>
+{%- endmacro %}

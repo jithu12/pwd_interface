@@ -1,0 +1,332 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import stats_card, breadcrumb with context %}
+
+{% block title %}Analytics Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-container">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Analytics Dashboard</h1>
+      <p class="page-subtitle">Accessibility hub metrics and trends</p>
+    </div>
+  </header>
+
+  <!-- Date Range Filter -->
+  <div class="card mb-6">
+    <div class="card-body">
+      <form method="GET" class="d-flex flex-wrap gap-3 align-items-end">
+        <div class="flex-1" style="min-width: 180px;">
+          <label for="start_date" class="form-label">Start Date</label>
+          <input type="date" class="form-control" id="start_date" name="start_date" value="{{ start_date }}">
+        </div>
+        <div class="flex-1" style="min-width: 180px;">
+          <label for="end_date" class="form-label">End Date</label>
+          <input type="date" class="form-control" id="end_date" name="end_date" value="{{ end_date }}">
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="submit" class="btn btn-primary">Apply</button>
+          <a href="{{ url_for('analytics.export_csv', start_date=start_date, end_date=end_date) }}" class="btn btn-outline-secondary">
+            <svg class="icon me-1" aria-hidden="true"><use xlink:href="#icon-download"></use></svg>Export CSV
+          </a>
+          <a href="{{ url_for('analytics.interpreter_analytics') }}?start_date={{ start_date }}&end_date={{ end_date }}" class="btn btn-outline-primary">Interpreter</a>
+          <a href="{{ url_for('analytics.accommodation_analytics') }}?start_date={{ start_date }}&end_date={{ end_date }}" class="btn btn-outline-primary">Accommodation</a>
+          <a href="{{ url_for('analytics.issue_analytics') }}?start_date={{ start_date }}&end_date={{ end_date }}" class="btn btn-outline-primary">Issues</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Summary Stats -->
+  {% set total_requests = (type_counts|selectattr(0, 'equalto', 'interpreter')|map(attribute=1)|sum|default(0)) + (type_counts|selectattr(0, 'equalto', 'accommodation')|map(attribute=1)|sum|default(0)) + (type_counts|selectattr(0, 'equalto', 'issue')|map(attribute=1)|sum|default(0)) %}
+  {% set interpreter_count = type_counts|selectattr(0, 'equalto', 'interpreter')|map(attribute=1)|sum|default(0) %}
+  {% set accommodation_count = type_counts|selectattr(0, 'equalto', 'accommodation')|map(attribute=1)|sum|default(0) %}
+  {% set issue_count = type_counts|selectattr(0, 'equalto', 'issue')|map(attribute=1)|sum|default(0) %}
+
+  <div class="grid grid-4 mb-6">
+    {{ stats_card("Total Requests", total_requests, icon="inbox", variant="primary") }}
+    {{ stats_card("Interpreter", interpreter_count, icon="person-lines-fill", variant="info") }}
+    {{ stats_card("Accommodation", accommodation_count, icon="tools", variant="success") }}
+    {{ stats_card("Issues", issue_count, icon="exclamation-triangle", variant="warning") }}
+  </div>
+
+  <!-- Charts Row 1 -->
+  <div class="grid grid-2 mb-6">
+    <div class="card h-100">
+      <div class="card-header"><h5 class="mb-0">Requests by Type</h5></div>
+      <div class="card-body d-flex align-items-center justify-content-center" style="height: 280px;"><canvas id="typeChart"></canvas></div>
+    </div>
+    <div class="card h-100">
+      <div class="card-header"><h5 class="mb-0">Requests by Status</h5></div>
+      <div class="card-body d-flex align-items-center justify-content-center" style="height: 280px;"><canvas id="statusChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Charts Row 2 -->
+  <div class="grid grid-2 mb-6">
+    <div class="card h-100">
+      <div class="card-header"><h5 class="mb-0">Requests by Priority</h5></div>
+      <div class="card-body d-flex align-items-center justify-content-center" style="height: 280px;"><canvas id="priorityChart"></canvas></div>
+    </div>
+    <div class="card h-100">
+      <div class="card-header"><h5 class="mb-0">Daily Trend (30 Days)</h5></div>
+      <div class="card-body d-flex align-items-center justify-content-center" style="height: 280px;"><canvas id="trendChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Category Breakdown -->
+  <div class="grid grid-3 mb-6">
+    <div class="card h-100">
+      <div class="card-header"><h5 class="mb-0">Interpreter by Support Type</h5></div>
+      <div class="card-body d-flex align-items-center justify-content-center" style="height: 280px;"><canvas id="interpreterChart"></canvas></div>
+    </div>
+    <div class="card h-100">
+      <div class="card-header"><h5 class="mb-0">Accommodation by Category</h5></div>
+      <div class="card-body d-flex align-items-center justify-content-center" style="height: 280px;"><canvas id="accommodationChart"></canvas></div>
+    </div>
+    <div class="card h-100">
+      <div class="card-header"><h5 class="mb-0">Issues by Category</h5></div>
+      <div class="card-body d-flex align-items-center justify-content-center" style="height: 280px;"><canvas id="issueChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Key Metrics -->
+  <div class="grid grid-2">
+    {% if avg_approve_time is not none %}
+    <div class="card">
+      <div class="card-body text-center p-6">
+        <div class="text-display text-success fw-bold">{{ avg_approve_time }}h</div>
+        <div class="text-xs text-tertiary text-uppercase ls-wide fw-medium">Avg. Accommodation Approval Time</div>
+      </div>
+    </div>
+    {% endif %}
+    {% if avg_resolve_time is not none %}
+    <div class="card">
+      <div class="card-body text-center p-6">
+        <div class="text-display text-info fw-bold">{{ avg_resolve_time }}h</div>
+        <div class="text-xs text-tertiary text-uppercase ls-wide fw-medium">Avg. Issue Resolution Time</div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Chart colors matching design system
+  const colors = {
+    brand: '#1d4ed8',
+    brandLight: 'rgba(29, 78, 216, 0.12)',
+    success: '#059669',
+    successLight: '#ecfdf5',
+    warning: '#d97706',
+    warningLight: '#fffbeb',
+    danger: '#dc2626',
+    dangerLight: '#fef2f2',
+    info: '#0891b2',
+    infoLight: '#f0fdfa',
+    neutral: '#64748b',
+    neutralLight: '#f1f5f9'
+  };
+
+  // Helper to create chart with consistent defaults
+  function createChart(ctx, config) {
+    if (!ctx) return null;
+    return new Chart(ctx, {
+      ...config,
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#1e293b',
+            titleFont: { size: 13, weight: '600' },
+            bodyFont: { size: 12 },
+            padding: 12,
+            cornerRadius: 8,
+            ...(config.options?.plugins?.tooltip || {})
+          }
+        },
+        ...(config.options || {})
+      }
+    });
+  }
+
+  // Type Chart (Doughnut)
+  const typeCtx = document.getElementById('typeChart');
+  if (typeCtx) {
+    const typeData = {{ type_counts|tojson }};
+    createChart(typeCtx, {
+      type: 'doughnut',
+      data: {
+        labels: typeData.map(d => d[0].charAt(0).toUpperCase() + d[0].slice(1)),
+        datasets: [{
+          data: typeData.map(d => d[1]),
+          backgroundColor: [colors.info, colors.success, colors.warning],
+          borderWidth: 0,
+          hoverOffset: 8
+        }]
+      },
+      options: {
+        cutout: '65%',
+        plugins: { legend: { display: true, position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', padding: 16, font: { size: 12 } } } }
+      }
+    });
+  }
+
+  // Status Chart (Horizontal Bar)
+  const statusCtx = document.getElementById('statusChart');
+  if (statusCtx) {
+    const statusData = {{ status_counts|tojson }};
+    const statusColors = {
+      'DRAFT': colors.neutral,
+      'SUBMITTED': colors.info,
+      'UNDER_REVIEW': colors.warning,
+      'APPROVED': colors.success,
+      'ASSIGNED': colors.brand,
+      'IN_PROGRESS': colors.info,
+      'COMPLETED': colors.success,
+      'REJECTED': colors.danger,
+      'CANCELLED': colors.neutral,
+      'TRIAGED': colors.warning,
+      'RESOLVED': colors.success,
+      'VERIFIED': colors.success
+    };
+    createChart(statusCtx, {
+      type: 'bar',
+      data: {
+        labels: statusData.map(d => d[0].replace(/_/g, ' ')),
+        datasets: [{
+          label: 'Count',
+          data: statusData.map(d => d[1]),
+          backgroundColor: statusData.map(d => statusColors[d[0]] || colors.brand),
+          borderWidth: 0,
+          borderRadius: 6
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        scales: { x: { beginAtZero: true, grid: { display: false } }, y: { grid: { display: false } } }
+      }
+    });
+  }
+
+  // Priority Chart (Pie)
+  const priorityCtx = document.getElementById('priorityChart');
+  if (priorityCtx) {
+    const priorityData = {{ priority_counts|tojson }};
+    const priorityColors = { 'LOW': colors.success, 'MEDIUM': colors.info, 'HIGH': colors.warning, 'URGENT': colors.danger };
+    createChart(priorityCtx, {
+      type: 'pie',
+      data: {
+        labels: priorityData.map(d => d[0]),
+        datasets: [{
+          data: priorityData.map(d => d[1]),
+          backgroundColor: priorityData.map(d => priorityColors[d[0]] || colors.brand),
+          borderWidth: 0,
+          hoverOffset: 8
+        }]
+      },
+      options: { plugins: { legend: { display: true, position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', padding: 16, font: { size: 12 } } } } }
+    });
+  }
+
+  // Trend Chart (Line)
+  const trendCtx = document.getElementById('trendChart');
+  if (trendCtx) {
+    const trendData = {{ daily_counts|tojson }};
+    createChart(trendCtx, {
+      type: 'line',
+      data: {
+        labels: trendData.map(d => d[0]),
+        datasets: [{
+          label: 'Requests',
+          data: trendData.map(d => d[1]),
+          borderColor: colors.brand,
+          backgroundColor: colors.brandLight,
+          fill: true,
+          tension: 0.3,
+          pointRadius: 4,
+          pointHoverRadius: 6,
+          pointBackgroundColor: colors.brand,
+          pointBorderColor: '#fff',
+          pointBorderWidth: 2
+        }]
+      },
+      options: {
+        plugins: { tooltip: { intersect: false, mode: 'index' } },
+        interaction: { intersect: false, mode: 'index' },
+        scales: {
+          x: { grid: { display: false } },
+          y: { beginAtZero: true, grid: { color: '#e2e8f0' } }
+        }
+      }
+    });
+  }
+
+  // Interpreter Category Chart (Horizontal Bar)
+  const interpreterCtx = document.getElementById('interpreterChart');
+  if (interpreterCtx) {
+    const interpreterData = {{ interpreter_categories|tojson }};
+    createChart(interpreterCtx, {
+      type: 'bar',
+      data: {
+        labels: interpreterData.map(d => d[0].replace(/_/g, ' ')),
+        datasets: [{
+          label: 'Count',
+          data: interpreterData.map(d => d[1]),
+          backgroundColor: colors.info,
+          borderWidth: 0,
+          borderRadius: 6
+        }]
+      },
+      options: { indexAxis: 'y', scales: { x: { beginAtZero: true, grid: { display: false } }, y: { grid: { display: false } } } }
+    });
+  }
+
+  // Accommodation Category Chart (Horizontal Bar)
+  const accommodationCtx = document.getElementById('accommodationChart');
+  if (accommodationCtx) {
+    const accommodationData = {{ accommodation_categories|tojson }};
+    createChart(accommodationCtx, {
+      type: 'bar',
+      data: {
+        labels: accommodationData.map(d => d[0].replace(/_/g, ' ')),
+        datasets: [{
+          label: 'Count',
+          data: accommodationData.map(d => d[1]),
+          backgroundColor: colors.success,
+          borderWidth: 0,
+          borderRadius: 6
+        }]
+      },
+      options: { indexAxis: 'y', scales: { x: { beginAtZero: true, grid: { display: false } }, y: { grid: { display: false } } } }
+    });
+  }
+
+  // Issue Category Chart (Horizontal Bar)
+  const issueCtx = document.getElementById('issueChart');
+  if (issueCtx) {
+    const issueData = {{ issue_categories|tojson }};
+    createChart(issueCtx, {
+      type: 'bar',
+      data: {
+        labels: issueData.map(d => d[0].replace(/_/g, ' ')),
+        datasets: [{
+          label: 'Count',
+          data: issueData.map(d => d[1]),
+          backgroundColor: colors.warning,
+          borderWidth: 0,
+          borderRadius: 6
+        }]
+      },
+      options: { indexAxis: 'y', scales: { x: { beginAtZero: true, grid: { display: false } }, y: { grid: { display: false } } } }
+    });
+  }
+});
+</script>
+{% endblock %}

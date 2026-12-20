@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import render_pagination, empty_state, action_button, breadcrumb, badge with context %}
+
+{% block title %}Media Library — Accessibility Hub{% endblock %}
+
+{% block content %}
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-header-content">
+      {{ breadcrumb([
+        {'label': 'Home', 'url': url_for('employee.home')},
+        {'label': 'Media Library'}
+      ]) }}
+      <h1 class="page-title">Media Library</h1>
+      <p class="page-subtitle">{% if current_user.has_permission('media:manage') %}Manage uploaded videos and media assets{% else %}Browse published accessibility videos and training media{% endif %}</p>
+    </div>
+    {% if current_user.has_permission('media:upload') %}
+    <div class="page-header-actions">
+      {{ action_button(url_for('media.upload'), 'Upload Video', variant='primary', icon='upload') }}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Filters -->
+  <div class="card filter-card mb-5">
+    <div class="card-header">
+      <h3 class="card-title"><svg class="icon" aria-hidden="true"><use xlink:href="#icon-funnel"></use></svg>Filters</h3>
+    </div>
+    <div class="card-body">
+      <form method="GET" class="form-grid form-grid-5">
+        <div class="form-group">
+          <label for="search" class="visually-hidden">Search</label>
+          <input type="search" class="form-control" id="search" name="search" placeholder="Search title, filename, description..." value="{{ search }}">
+        </div>
+        <div class="form-group">
+          <label for="category" class="visually-hidden">Category</label>
+          <select class="form-select" id="category" name="category">
+            <option value="" {% if not category_filter %}selected{% endif %}>All Categories</option>
+            <option value="general" {% if category_filter == 'general' %}selected{% endif %}>General</option>
+            <optgroup label="Accessibility Toolkit">
+              <option value="toolkit_teams" {% if category_filter == 'toolkit_teams' %}selected{% endif %}>Toolkit: Teams</option>
+              <option value="toolkit_windows" {% if category_filter == 'toolkit_windows' %}selected{% endif %}>Toolkit: Windows</option>
+              <option value="toolkit_m365" {% if category_filter == 'toolkit_m365' %}selected{% endif %}>Toolkit: Microsoft 365</option>
+              <option value="toolkit_everyday" {% if category_filter == 'toolkit_everyday' %}selected{% endif %}>Toolkit: Everyday Tools</option>
+            </optgroup>
+            <option value="interpreter" {% if category_filter == 'interpreter' %}selected{% endif %}>Interpreter / V-Shesh</option>
+            <option value="isl_basics" {% if category_filter == 'isl_basics' %}selected{% endif %}>ISL Basics</option>
+            <option value="accessibility_checker" {% if category_filter == 'accessibility_checker' %}selected{% endif %}>Accessibility Checker</option>
+          </select>
+        </div>
+        {% if current_user.has_permission('media:manage') or current_user.has_role('admin') %}
+        <div class="form-group">
+          <label for="status" class="visually-hidden">Status</label>
+          <select class="form-select" id="status" name="status">
+            <option value="" {% if not status_filter %}selected{% endif %}>All Status</option>
+            <option value="published" {% if status_filter == 'published' %}selected{% endif %}>Published</option>
+            <option value="unpublished" {% if status_filter == 'unpublished' %}selected{% endif %}>Unpublished</option>
+          </select>
+        </div>
+        {% endif %}
+        <div class="form-group">
+          <button type="submit" class="btn btn-primary w-100"><svg class="icon" aria-hidden="true"><use xlink:href="#icon-search"></use></svg>Filter</button>
+        </div>
+        <div class="form-group">
+          <a href="{{ url_for('media.library') }}" class="btn btn-outline-secondary w-100">Reset</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Media Grid -->
+  <div class="card section-card">
+    {% if media_pagination.items %}
+    <div class="grid grid-3 p-3">
+      {% for item in media_pagination.items %}
+      <div class="card media-lib-card h-100 overflow-hidden" style="padding: 0; display: flex; flex-direction: column;">
+        <div class="media-lib-thumb" style="aspect-ratio: 16/9; background: var(--color-slate-900); position: relative; overflow: hidden;">
+          <a href="{{ url_for('media.detail', media_id=item.id) }}" class="d-block" style="width: 100%; height: 100%;">
+            <img src="{{ url_for('media.thumbnail', media_id=item.id) }}" alt="{{ item.title or item.original_filename }}" loading="lazy" style="width: 100%; height: 100%; object-fit: cover;">
+            <div class="play-overlay" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(15, 23, 42, 0.45); opacity: 0; transition: opacity var(--transition-fast);">
+              <svg class="icon" style="width: 44px; height: 44px; color: white;" aria-hidden="true"><use xlink:href="#icon-play-fill"></use></svg>
+            </div>
+          </a>
+          {% if not item.is_published %}
+          <span class="badge badge-warning" style="position: absolute; top: var(--space-2); right: var(--space-2);">Unpublished</span>
+          {% endif %}
+        </div>
+        <div class="p-3">
+          <div style="font-weight: var(--font-weight-semibold); font-size: var(--font-size-sm); margin-bottom: var(--space-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ item.title or item.original_filename }}</div>
+          <div style="display: flex; gap: var(--space-2); font-size: var(--font-size-xs); color: var(--color-text-tertiary); flex-wrap: wrap;">
+            <span>{{ item.formatted_size }}</span>
+            <span>·</span>
+            <span>{{ item.formatted_duration }}</span>
+            {% if item.width and item.height %}
+            <span>·</span>
+            <span>{{ item.width }}×{{ item.height }}</span>
+            {% endif %}
+            <span>·</span>
+            <span class="badge badge-outline-secondary" style="font-size: 10px;">{{ item.category_display_name }}</span>
+          </div>
+        </div>
+        <div class="card-footer border-top" style="padding: var(--space-3); display: flex; gap: var(--space-2);">
+          <a href="{{ url_for('media.detail', media_id=item.id) }}" class="btn btn-sm btn-outline-primary flex-grow-1">
+            <svg class="icon" aria-hidden="true"><use xlink:href="#icon-eye"></use></svg>
+            Preview
+          </a>
+          {% if current_user.has_permission('media:manage') or current_user.id == item.uploaded_by_id %}
+          <a href="{{ url_for('media.edit', media_id=item.id) }}" class="btn btn-sm btn-outline-secondary" aria-label="Edit {{ item.title or item.original_filename }}">
+            <svg class="icon" aria-hidden="true"><use xlink:href="#icon-pencil"></use></svg>
+          </a>
+          <form method="POST" action="{{ url_for('media.delete', media_id=item.id) }}" style="display: inline;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this video permanently?')" aria-label="Delete {{ item.title or item.original_filename }}">
+              <svg class="icon" aria-hidden="true"><use xlink:href="#icon-trash"></use></svg>
+            </button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if media_pagination.pages > 1 %}
+    <div class="card-footer border-top">
+      {{ render_pagination(media_pagination, 'media.library', {'search': search, 'status': status_filter}) }}
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="card-body text-center py-8">
+      {% if current_user.has_permission('media:upload') %}
+      {{ empty_state('bi-film', 'No videos yet', 'Upload your first video to get started.', url_for('media.upload'), 'Upload Video', 'large') }}
+      {% else %}
+      {{ empty_state('bi-film', 'No videos yet', 'Published training videos will appear here once uploaded by the media team.', size='large') }}
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+{% endblock %}

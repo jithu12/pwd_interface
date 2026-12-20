@@ -1,0 +1,284 @@
+{# ==========================================================================
+   Base Template — Accessibility Hub
+   ========================================================================== #}
+<!DOCTYPE html>
+<html lang="en" class="{{ 'hc' if high_contrast else '' }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="author" content="Jithu Paul">
+  <meta name="theme-color" content="{{ color_brand }}">
+  <title>{% block title %}Accessibility Hub{% endblock %}{% if not is_home %} — Accessibility Hub{% endif %}</title>
+
+  <!-- Design tokens & components -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}">
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap Icons (for inline bi-* icons across templates) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+  {% block extra_css %}{% endblock %}
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+
+  <!-- HTMX for progressive enhancement -->
+  <script src="https://unpkg.com/htmx.org@1.9.10" integrity="sha384-D1Kt99CQMDuVetoL1lrYwg5t+9QdHe7NLX/SoJYkXDFfX37iInKRy5xLSi8nO7UC" crossorigin="anonymous" defer></script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <!-- SVG Sprite for icons -->
+  {% include "icons/sprite.html" %}
+
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- Live region for dynamic announcements -->
+  <div id="live-region" class="live-region" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Toast container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Header -->
+  <header class="site-header" role="banner">
+    <a href="{{ url_for('employee.home') }}" class="logo" aria-label="Accessibility Hub Home">
+      <span class="logo-mark" aria-hidden="true">SG</span>
+      <span class="logo-text">Accessibility Hub</span>
+    </a>
+    <div class="header-spacer"></div>
+
+    <!-- Mobile sidebar toggle -->
+    <button type="button" class="btn btn-icon btn-lg sidebar-toggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="sidebar">
+      <svg class="icon" aria-hidden="true"><use xlink:href="#icon-menu"></use></svg>
+    </button>
+
+    <!-- Accessibility toolbar -->
+    <div class="a11y-toolbar" role="group" aria-label="Accessibility settings">
+      <button type="button" class="btn btn-icon btn-lg" id="btn-text-smaller" aria-label="Decrease text size" data-action="text-size" data-value="-1">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-text-smaller"></use></svg>
+        <span class="sr-only">Decrease text size</span>
+      </button>
+      <button type="button" class="btn btn-icon btn-lg" id="btn-text-reset" aria-label="Reset text size" data-action="text-size" data-value="0">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-text-reset"></use></svg>
+        <span class="sr-only">Reset text size</span>
+      </button>
+      <button type="button" class="btn btn-icon btn-lg" id="btn-text-larger" aria-label="Increase text size" data-action="text-size" data-value="1">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-text-larger"></use></svg>
+        <span class="sr-only">Increase text size</span>
+      </button>
+      <button type="button" class="btn btn-icon btn-lg" id="btn-high-contrast" aria-label="Toggle high contrast mode" data-action="high-contrast" aria-pressed="false" title="High contrast mode">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-contrast"></use></svg>
+        <span class="sr-only">High contrast</span>
+      </button>
+      <button type="button" class="btn btn-icon btn-lg" id="btn-visual-alerts" aria-label="Toggle visual alert glow for notifications" data-action="visual-alerts" aria-pressed="false" title="Visual alerts (gentle border glow instead of sound)">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-zap"></use></svg>
+        <span class="sr-only">Visual alerts</span>
+      </button>
+    </div>
+
+    {% if current_user.is_authenticated %}
+    <a href="{{ url_for('employee.notifications') }}" class="header-notif-btn" aria-label="Visual Notifications{% if unread_notification_count %} ({{ unread_notification_count }} unread){% endif %}" title="Visual Notifications (Alt+N)">
+      <svg class="icon" aria-hidden="true"><use xlink:href="#icon-bell"></use></svg>
+      {% if unread_notification_count %}
+      <span class="header-notif-badge" aria-hidden="true">{{ unread_notification_count if unread_notification_count < 10 else '9+' }}</span>
+      {% endif %}
+    </a>
+    {% endif %}
+
+    <!-- User info -->
+    {% if current_user.is_authenticated %}
+    <div class="user-menu">
+      <button type="button" class="user-menu-trigger" aria-expanded="false" aria-haspopup="menu" aria-label="User menu for {{ current_user.display_name }}">
+        <span class="user-avatar" aria-hidden="true">{{ current_user.display_name[0].upper() }}</span>
+        <span class="user-name">{{ current_user.display_name }}</span>
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-chevron-down"></use></svg>
+      </button>
+      <div class="user-menu-dropdown" role="menu" hidden>
+        <div class="user-menu-header">
+          <div class="user-avatar-lg" aria-hidden="true">{{ current_user.display_name[0].upper() }}</div>
+          <div>
+            <div class="user-menu-name">{{ current_user.display_name }}</div>
+            <div class="user-menu-email">{{ current_user.email }}</div>
+            {% if current_user.user_roles %}
+            <div class="user-menu-office">{{ current_user.user_roles|map(attribute='role')|map(attribute='name')|map('replace', '_', ' ')|map('title')|join(', ') }}</div>
+            {% elif current_user.sg_office %}
+            <div class="user-menu-office">{{ current_user.sg_office.title() }}</div>
+            {% endif %}
+          </div>
+        </div>
+        {% set _can_interp = current_user.has_permission('interpreter:submit_self') or current_user.has_permission('interpreter:submit_on_behalf') %}
+        {% set _can_accom = current_user.has_permission('accommodation:submit_self') or current_user.has_permission('accommodation:submit_on_behalf') %}
+        {% set _can_issue = current_user.has_permission('issue:report') %}
+        {% set _can_pref = current_user.has_permission('preference:manage_own') %}
+        {% if _can_pref or _can_interp or _can_accom or _can_issue %}
+        <div class="user-menu-divider"></div>
+        {% if _can_pref %}
+        <a href="{{ url_for('preferences.index') }}" class="user-menu-item" role="menuitem">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-person"></use></svg>
+          <span>Accessibility Passport</span>
+        </a>
+        {% endif %}
+        {% if _can_interp or _can_accom or _can_issue %}
+        <a href="{{ url_for('employee.my_requests') }}" class="user-menu-item" role="menuitem">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-list-task"></use></svg>
+          <span>My Requests</span>
+        </a>
+        {% endif %}
+        {% endif %}
+        <div class="user-menu-divider"></div>
+        <form method="post" action="{{ url_for('auth.logout') }}" style="margin: 0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="user-menu-item user-menu-item-danger" role="menuitem">
+            <svg class="icon" aria-hidden="true"><use xlink:href="#icon-box-arrow-right"></use></svg>
+            <span>Sign out</span>
+          </button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </header>
+
+  <!-- Page shell -->
+  <div class="page-shell">
+    <!-- Sidebar Navigation -->
+    <nav id="sidebar" class="sidebar" aria-label="Main navigation">
+      <ul class="sidebar-nav" role="list">
+        {% set can_submit_interp = current_user.is_authenticated and (current_user.has_permission('interpreter:submit_self') or current_user.has_permission('interpreter:submit_on_behalf')) %}
+        {% set can_submit_accom = current_user.is_authenticated and (current_user.has_permission('accommodation:submit_self') or current_user.has_permission('accommodation:submit_on_behalf')) %}
+        {% set can_report_issue = current_user.is_authenticated and current_user.has_permission('issue:report') %}
+        {% set can_manage_pref = current_user.is_authenticated and current_user.has_permission('preference:manage_own') %}
+        {% set can_coord_interp = current_user.is_authenticated and current_user.has_permission('interpreter:coordinate') %}
+        {% set can_coord_accom = current_user.is_authenticated and current_user.has_permission('accommodation:coordinate') %}
+        {% set can_coord_issue = current_user.is_authenticated and current_user.has_permission('issue:coordinate') %}
+        {% set can_coord_any = can_coord_interp or can_coord_accom or can_coord_issue %}
+        {% set coord_count = (1 if can_coord_interp else 0) + (1 if can_coord_accom else 0) + (1 if can_coord_issue else 0) %}
+        {% set can_manage_team = current_user.is_authenticated and current_user.has_permission('manager:view_team') %}
+        {% set can_view_analytics = current_user.is_authenticated and current_user.has_permission('analytics:view') %}
+        {% set can_admin = current_user.is_authenticated and current_user.has_permission('admin:view') %}
+        {% set can_manage_content = current_user.is_authenticated and current_user.has_permission('content:manage') %}
+        {% set can_view_media = current_user.is_authenticated and current_user.has_permission('media:view') %}
+        {% set can_upload_media = current_user.is_authenticated and current_user.has_permission('media:upload') %}
+
+        <li class="sidebar-group">{{ 'Get Support' if (can_submit_interp or can_submit_accom or can_report_issue) else 'Overview' }}</li>
+        <li><a href="{{ url_for('employee.home') }}" class="{% if request.endpoint == 'employee.home' %}active{% endif %}" {% if request.endpoint == 'employee.home' %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-home"></use></svg></span>Home</a></li>
+        <li><a href="{{ url_for('community.index') }}" class="{% if request.endpoint in ['community.index', 'community.detail'] %}active{% endif %}" {% if request.endpoint in ['community.index', 'community.detail'] %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-newspaper"></use></svg></span>Community Feed</a></li>
+        {% if can_submit_interp %}
+        <li><a href="{{ url_for('interpreter.index') }}" class="{% if request.endpoint in ['interpreter.index', 'interpreter.create', 'interpreter.detail'] %}active{% endif %}" {% if request.endpoint in ['interpreter.index', 'interpreter.create', 'interpreter.detail'] %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-person-badge"></use></svg></span>Request Interpreter</a></li>
+        {% endif %}
+        {% if can_submit_accom %}
+        <li><a href="{{ url_for('accommodation.index') }}" class="{% if request.blueprint == 'accommodation' %}active{% endif %}" {% if request.blueprint == 'accommodation' %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-file-text"></use></svg></span>Request Accommodation</a></li>
+        {% endif %}
+        {% if can_report_issue %}
+        <li><a href="{{ url_for('issues.index') }}" class="{% if request.blueprint == 'issues' %}active{% endif %}" {% if request.blueprint == 'issues' %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-bug"></use></svg></span>Report a Problem</a></li>
+        {% endif %}
+
+        {% if can_manage_team %}
+        <li class="sidebar-group">Team Management</li>
+        <li><a href="{{ url_for('manager.index') }}" class="{% if request.endpoint in ['manager.index', 'manager.team_member_detail'] %}active{% endif %}" {% if request.endpoint in ['manager.index', 'manager.team_member_detail'] %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-people"></use></svg></span>Manager Dashboard</a></li>
+        <li><a href="{{ url_for('manager.team_requests') }}" class="{% if request.endpoint == 'manager.team_requests' %}active{% endif %}" {% if request.endpoint == 'manager.team_requests' %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-list-task"></use></svg></span>Team Requests</a></li>
+        {% endif %}
+
+        {% if can_coord_any %}
+        <li class="sidebar-group">Operations</li>
+        {% if coord_count > 1 %}
+        <li><a href="{{ url_for('operations.index') }}" class="{% if request.endpoint == 'operations.index' %}active{% endif %}" {% if request.endpoint == 'operations.index' %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-window-stack"></use></svg></span>Operations Overview</a></li>
+        {% endif %}
+        {% if can_coord_interp %}
+        <li><a href="{{ url_for('operations.interpreter_queue') }}" class="{% if request.endpoint == 'operations.interpreter_queue' %}active{% endif %}" {% if request.endpoint == 'operations.interpreter_queue' %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-list-check"></use></svg></span>Interpreter Queue</a></li>
+        {% if not can_submit_interp %}
+        <li><a href="{{ url_for('interpreter.index') }}" class="{% if request.endpoint in ['interpreter.index', 'interpreter.detail'] %}active{% endif %}" {% if request.endpoint in ['interpreter.index', 'interpreter.detail'] %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-person-badge"></use></svg></span>All Interpreter Requests</a></li>
+        {% endif %}
+        {% endif %}
+        {% if can_coord_accom %}
+        <li><a href="{{ url_for('operations.accommodation_queue') }}" class="{% if request.endpoint == 'operations.accommodation_queue' %}active{% endif %}" {% if request.endpoint == 'operations.accommodation_queue' %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-list-check"></use></svg></span>Accommodation Queue</a></li>
+        {% if not can_submit_accom %}
+        <li><a href="{{ url_for('accommodation.index') }}" class="{% if request.blueprint == 'accommodation' %}active{% endif %}" {% if request.blueprint == 'accommodation' %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-file-text"></use></svg></span>All Accommodations</a></li>
+        {% endif %}
+        {% endif %}
+        {% if can_coord_issue %}
+        <li><a href="{{ url_for('operations.issue_queue') }}" class="{% if request.endpoint == 'operations.issue_queue' %}active{% endif %}" {% if request.endpoint == 'operations.issue_queue' %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-list-check"></use></svg></span>Issue Queue</a></li>
+        {% if not can_report_issue %}
+        <li><a href="{{ url_for('issues.index') }}" class="{% if request.blueprint == 'issues' %}active{% endif %}" {% if request.blueprint == 'issues' %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-bug"></use></svg></span>All Issue Reports</a></li>
+        {% endif %}
+        {% endif %}
+        {% endif %}
+
+        {% if can_manage_content %}
+        <li class="sidebar-group">Content</li>
+        <li><a href="{{ url_for('community.manage') }}" class="{% if request.endpoint in ['community.manage', 'community.create', 'community.edit'] %}active{% endif %}" {% if request.endpoint in ['community.manage', 'community.create', 'community.edit'] %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-pencil"></use></svg></span>Manage Blog Posts</a></li>
+        <li><a href="{{ url_for('knowledge.admin_phrases') }}" class="{% if request.endpoint and request.endpoint.startswith('knowledge.admin_phrase') %}active{% endif %}" {% if request.endpoint and request.endpoint.startswith('knowledge.admin_phrase') %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-chat-square-text"></use></svg></span>Manage Phrases</a></li>
+        <li><a href="{{ url_for('knowledge.admin_guides') }}" class="{% if request.endpoint and request.endpoint.startswith('knowledge.admin_guide') %}active{% endif %}" {% if request.endpoint and request.endpoint.startswith('knowledge.admin_guide') %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-collection"></use></svg></span>Manage Guides</a></li>
+        {% endif %}
+
+        {% if can_upload_media %}
+        <li class="sidebar-group">Media</li>
+        <li><a href="{{ url_for('media.library') }}" class="{% if request.endpoint in ['media.library', 'media.detail', 'media.edit'] %}active{% endif %}" {% if request.endpoint in ['media.library', 'media.detail', 'media.edit'] %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-film"></use></svg></span>Media Library</a></li>
+        <li><a href="{{ url_for('media.upload') }}" class="{% if request.endpoint == 'media.upload' %}active{% endif %}" {% if request.endpoint == 'media.upload' %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-upload"></use></svg></span>Upload Video</a></li>
+        {% endif %}
+
+        {% if can_admin or can_view_analytics %}
+        <li class="sidebar-group">Administration</li>
+        {% if can_admin %}
+        <li><a href="{{ url_for('admin.index') }}" class="{% if request.blueprint == 'admin' and request.endpoint != 'admin.fire_alarm' %}active{% endif %}" {% if request.blueprint == 'admin' and request.endpoint != 'admin.fire_alarm' %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-gear"></use></svg></span>Admin Panel</a></li>
+        <li><a href="{{ url_for('admin.fire_alarm') }}" class="{% if request.endpoint == 'admin.fire_alarm' %}active{% endif %}" {% if request.endpoint == 'admin.fire_alarm' %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-exclamation-triangle"></use></svg></span>Fire Alarm</a></li>
+        {% endif %}
+        {% if can_view_analytics %}
+        <li><a href="{{ url_for('analytics.index') }}" class="{% if request.blueprint == 'analytics' %}active{% endif %}" {% if request.blueprint == 'analytics' %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-graph-up"></use></svg></span>Analytics</a></li>
+        {% endif %}
+        {% endif %}
+
+        <li class="sidebar-group">{{ 'My Profile' if can_manage_pref else 'Resources' }}</li>
+        {% if can_manage_pref %}
+        <li><a href="{{ url_for('preferences.index') }}" class="{% if request.blueprint == 'preferences' %}active{% endif %}" {% if request.blueprint == 'preferences' %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-person"></use></svg></span>Accessibility Passport</a></li>
+        {% endif %}
+        <li><a href="{{ url_for('knowledge.phrases') }}" class="{% if request.endpoint == 'knowledge.phrases' %}active{% endif %}" {% if request.endpoint == 'knowledge.phrases' %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-chat-square-text"></use></svg></span>Meeting Help Phrases</a></li>
+        <li><a href="{{ url_for('knowledge.guide_detail', slug='feedback') }}" class="{% if request.endpoint == 'knowledge.guide_detail' and (request.view_args or {}).get('slug') == 'feedback' %}active{% endif %}" {% if request.endpoint == 'knowledge.guide_detail' and (request.view_args or {}).get('slug') == 'feedback' %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-heart"></use></svg></span>Give Feedback</a></li>
+        <li><a href="{{ url_for('employee.about') }}" class="{% if request.endpoint == 'employee.about' %}active{% endif %}" {% if request.endpoint == 'employee.about' %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-info-circle"></use></svg></span>About</a></li>
+
+        <li class="sidebar-group">Learn & Explore</li>
+        <li><a href="{{ url_for('knowledge.index') }}" class="{% if request.endpoint == 'knowledge.index' %}active{% endif %}" {% if request.endpoint == 'knowledge.index' %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-tools"></use></svg></span>Accessibility Toolkit</a></li>
+        <li><a href="{{ url_for('interpreter.videos') }}" class="{% if request.endpoint == 'interpreter.videos' %}active{% endif %}" {% if request.endpoint == 'interpreter.videos' %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-film"></use></svg></span>Interpreter / V-Shesh Videos</a></li>
+        <li><a href="{{ url_for('knowledge.isl_basics') }}" class="{% if request.endpoint == 'knowledge.isl_basics' %}active{% endif %}" {% if request.endpoint == 'knowledge.isl_basics' %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-sign-language"></use></svg></span>ISL Basics Videos</a></li>
+        <li><a href="{{ url_for('knowledge.accessibility_checker') }}" class="{% if request.endpoint == 'knowledge.accessibility_checker' %}active{% endif %}" {% if request.endpoint == 'knowledge.accessibility_checker' %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-check-circle"></use></svg></span>Accessibility Checker Videos</a></li>
+        <li><a href="{{ url_for('knowledge.guide_detail', slug='work-with-interpreter') }}" class="{% if request.endpoint == 'knowledge.guide_detail' and (request.view_args or {}).get('slug') == 'work-with-interpreter' %}active{% endif %}" {% if request.endpoint == 'knowledge.guide_detail' and (request.view_args or {}).get('slug') == 'work-with-interpreter' %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-sign-language"></use></svg></span>How to Work with an Interpreter</a></li>
+        <li><a href="{{ url_for('knowledge.guide_detail', slug='isl-basics') }}" class="{% if request.endpoint == 'knowledge.guide_detail' and (request.view_args or {}).get('slug') == 'isl-basics' %}active{% endif %}" {% if request.endpoint == 'knowledge.guide_detail' and (request.view_args or {}).get('slug') == 'isl-basics' %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-sign-language"></use></svg></span>ISL Basics Guide</a></li>
+        <li><a href="{{ url_for('knowledge.guide_detail', slug='accessible-rooms') }}" class="{% if request.endpoint == 'knowledge.guide_detail' and (request.view_args or {}).get('slug') == 'accessible-rooms' %}active{% endif %}" {% if request.endpoint == 'knowledge.guide_detail' and (request.view_args or {}).get('slug') == 'accessible-rooms' %}aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true"><svg class="icon"><use xlink:href="#icon-building"></use></svg></span>Accessible Meeting Rooms</a></li>
+      </ul>
+    </nav>
+
+    <!-- Mobile sidebar backdrop -->
+    <div class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Main Content -->
+    <main id="main-content" class="main-content" tabindex="-1">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-messages" role="status" aria-live="polite">
+            {% for category, message in messages %}
+              <div class="toast {% if category == 'error' %}error{% elif category == 'warning' %}warning{% elif category == 'info' %}info{% else %}success{% endif %}" role="alert">
+                {{ message }}
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <!-- Footer -->
+  <footer class="site-footer" role="contentinfo">
+    <p><strong>Accessibility Hub</strong> — Internal accessibility support platform.</p>
+    <p>Designed to WCAG 2.2 AA · Deaf &amp; Hard-of-Hearing First · Plain language · Keyboard navigable · <a href="{{ url_for('employee.about') }}" style="color: inherit; text-decoration: underline;">About &amp; Shortcuts</a></p>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

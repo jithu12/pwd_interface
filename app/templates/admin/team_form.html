@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import action_button, breadcrumb with context %}
+
+{% block title %}{{ 'Edit Team' if team else 'Create Team' }} — Admin{% endblock %}
+
+{% block content %}
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-header-content">
+      {{ breadcrumb([
+        {'label': 'Home', 'url': url_for('employee.home')},
+        {'label': 'Admin', 'url': url_for('admin.index')},
+        {'label': 'Teams', 'url': url_for('admin.teams')},
+        {'label': 'Edit Team' if team else 'Create Team'}
+      ]) }}
+      <h1 class="page-title">{{ 'Edit Team' if team else 'Create Team' }}</h1>
+      <p class="page-subtitle">{{ 'Update team information' if team else 'Add a new team to the organization' }}</p>
+    </div>
+    <div class="page-header-actions">
+      {{ action_button(url_for('admin.teams'), 'Back to Teams', variant='outline-secondary', icon='arrow-left') }}
+    </div>
+  </div>
+
+  <form method="POST" class="needs-validation" novalidate style="max-width: 700px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+    <!-- Basic Information -->
+    <div class="card mb-5">
+      <div class="card-body">
+        <h3 class="text-xs text-tertiary text-uppercase ls-wide fw-medium mb-4">Basic Information</h3>
+        <div class="grid grid-2">
+          <div class="form-group">
+            <label for="name" class="form-label">Team Name <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="name" name="name" value="{{ team.name if team else '' }}" required autocomplete="off">
+          </div>
+
+          <div class="form-group">
+            <label for="sg_office" class="form-label">Office</label>
+            <select class="form-select" id="sg_office" name="sg_office">
+              <option value="">-- Select Office --</option>
+              <option value="bengaluru" {% if team and team.sg_office == 'bengaluru' %}selected{% endif %}>Bengaluru</option>
+              <option value="chennai" {% if team and team.sg_office == 'chennai' %}selected{% endif %}>Chennai</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="manager_id" class="form-label">Manager</label>
+            <select class="form-select" id="manager_id" name="manager_id">
+              <option value="">-- No Manager --</option>
+              {% for manager in managers %}
+              <option value="{{ manager.id }}" {% if team and team.manager_id == manager.id %}selected{% endif %}>{{ manager.display_name }} ({{ manager.email }})</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group form-group-full">
+            <label for="description" class="form-label">Description</label>
+            <textarea class="form-control" id="description" name="description" rows="3" placeholder="Team description" style="height: 100px;">{{ team.description if team else '' }}</textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {% if team %}
+    <!-- Team Members -->
+    <div class="card mb-5">
+      <div class="card-body">
+        <input type="hidden" name="member_ids_present" value="1" />
+        <h3 class="text-xs text-tertiary text-uppercase ls-wide fw-medium mb-2">Team Members</h3>
+        <p class="text-sm text-secondary mb-4">Select the users who belong to this team. Moving a user here reassigns their active role scope to this team.</p>
+        <div class="grid grid-2">
+          {% for member in all_users %}
+          <label class="d-flex align-items-center gap-2 p-2 rounded border border-light" style="cursor: pointer;">
+            <input class="form-check-input" type="checkbox" name="member_ids" value="{{ member.id }}" {% if member.id in member_ids %}checked{% endif %}>
+            <span class="d-flex flex-column">
+              <span class="fw-medium text-sm">{{ member.display_name }}</span>
+              <span class="text-xs text-tertiary">{{ member.email }}</span>
+            </span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Actions -->
+    <div class="d-flex gap-2 justify-content-end mt-4">
+      {{ action_button(url_for('admin.teams'), 'Cancel', variant='outline-secondary', icon='arrow-left') }}
+      <button type="submit" class="btn btn-primary">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-{{ 'check-lg' if team else 'plus-lg' }}"></use></svg>
+        {{ 'Save Changes' if team else 'Create Team' }}
+      </button>
+    </div>
+  </form>
+{% endblock %}

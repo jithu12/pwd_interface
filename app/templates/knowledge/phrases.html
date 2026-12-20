@@ -1,0 +1,398 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import empty_state, breadcrumb, action_button with context %}
+
+{% block title %}Communication Phrases — Accessibility Hub{% endblock %}
+
+{% block extra_css %}
+<style>
+  .phrase-item {
+    transition: background var(--transition-fast);
+  }
+  .phrase-item:hover {
+    background: var(--color-neutral-50);
+  }
+  .phrase-item.is-hidden {
+    display: none !important;
+  }
+  .phrase-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+  }
+  .btn-pin[aria-pressed="true"] {
+    background: var(--color-brand);
+    border-color: var(--color-brand);
+    color: var(--color-white);
+  }
+  /* Full-screen high-contrast "Show Large" overlay for in-person conversations */
+  .phrase-large-overlay {
+    position: fixed;
+    inset: 0;
+    background: #0f172a;
+    color: #ffffff;
+    z-index: 10000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+    text-align: center;
+  }
+  .phrase-large-overlay.show {
+    display: flex;
+  }
+  .phrase-large-text {
+    font-size: clamp(2rem, 6vw, 4.5rem);
+    font-weight: 700;
+    line-height: 1.25;
+    max-width: 18ch;
+    margin: 0 auto 32px;
+    color: #ffffff;
+  }
+  .phrase-large-close {
+    position: fixed;
+    top: 20px;
+    right: 24px;
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-radius: var(--radius-lg);
+    padding: 10px 18px;
+    font-size: var(--font-size-md);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .phrase-large-close:hover {
+    background: rgba(255, 255, 255, 0.25);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 1200px; margin: 0 auto; padding: var(--space-6) var(--space-8);">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-header-content">
+      {{ breadcrumb([
+        {'label': 'Home', 'url': url_for('employee.home')},
+        {'label': 'Learn & Explore', 'url': url_for('knowledge.index')},
+        {'label': 'Communication Phrases'}
+      ]) }}
+      <h1 class="page-title">Communication Phrases</h1>
+      <p class="page-subtitle">Search, pin favorites, copy in one click for chats, or tap <strong>Show Large</strong> to display a phrase on screen in person.</p>
+    </div>
+    <div class="page-header-actions">
+      {{ action_button(url_for('knowledge.index'), 'Back to Toolkit', variant='outline-secondary', icon='arrow-left') }}
+    </div>
+  </div>
+
+  {% set state = namespace(has_phrases=false) %}
+  {% for category in categories %}
+    {% if phrases_by_category[category] %}
+      {% set state.has_phrases = true %}
+    {% endif %}
+  {% endfor %}
+
+  {% set category_labels = {
+    'ask_repeat': 'Ask to Repeat',
+    'ask_text': 'Ask for Text/Chat',
+    'meeting_setup': 'Meeting Setup',
+    'give_context': 'Give Context'
+  } %}
+
+  {% if state.has_phrases %}
+  <!-- Live Search Bar -->
+  <div class="card mb-5">
+    <div class="card-body py-3 px-4 d-flex align-items-center gap-3 flex-wrap">
+      <svg class="icon" style="color: var(--color-text-tertiary); flex-shrink: 0;" aria-hidden="true"><use xlink:href="#icon-search"></use></svg>
+      <label for="phraseFilterInput" class="sr-only">Filter communication phrases</label>
+      <input type="search" id="phraseFilterInput" class="form-control" style="flex: 1; min-width: 220px; border: none; box-shadow: none; padding-left: 0;" placeholder="Type to filter phrases instantly (e.g., captions, repeat, chat, camera)..." autocomplete="off">
+      <span id="phraseCountBadge" class="badge badge-neutral">All phrases</span>
+    </div>
+  </div>
+
+  <!-- Pinned Favorites Card (populated from localStorage) -->
+  <div class="card mb-5" id="pinnedCard" style="display: none; border: 2px solid var(--color-brand);">
+    <div class="card-header d-flex justify-content-between align-items-center" style="background: var(--color-brand-50); border-bottom: 1px solid var(--color-brand-100);">
+      <h2 class="card-title text-md fw-semibold mb-0 d-flex align-items-center gap-2">
+        <svg class="icon" style="color: var(--color-brand);" aria-hidden="true"><use xlink:href="#icon-pin"></use></svg>
+        My Pinned Phrases
+      </h2>
+      <span class="badge badge-info" id="pinnedCount">0</span>
+    </div>
+    <div class="card-body p-0">
+      <ul class="list-unstyled m-0" id="pinnedList"></ul>
+    </div>
+  </div>
+
+  <div class="grid grid-2" id="phrasesGrid">
+    {% for category in categories %}
+    {% set phrases = phrases_by_category[category] %}
+    {% if phrases %}
+    <div class="card h-100 phrase-category-card">
+      <div class="card-header bg-neutral-50 border-bottom border-light">
+        <h2 class="card-title text-md fw-semibold mb-0">{{ category_labels.get(category, category.replace('_', ' ').title()) }}</h2>
+      </div>
+      <div class="card-body p-0">
+        <ul class="list-unstyled m-0">
+          {% for phrase in phrases %}
+          <li class="px-5 py-4 phrase-item {% if not loop.last %}border-bottom border-light{% endif %}" data-phrase-id="{{ phrase.id }}" data-phrase-text="{{ phrase.phrase_text }}">
+            <p class="text-md fw-medium text-primary mb-3" style="line-height: 1.5;">{{ phrase.phrase_text }}</p>
+            <div class="phrase-actions">
+              <button type="button" class="btn btn-sm btn-outline-secondary" data-phrase="{{ phrase.phrase_text }}" aria-label="Copy phrase">
+                <svg class="icon" aria-hidden="true"><use xlink:href="#icon-clipboard"></use></svg>Copy
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-primary" data-show-large="{{ phrase.phrase_text }}" aria-label="Show phrase in large full-screen text">
+                <svg class="icon" aria-hidden="true"><use xlink:href="#icon-maximize"></use></svg>Show Large
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-secondary btn-pin" data-pin-id="{{ phrase.id }}" data-pin-text="{{ phrase.phrase_text }}" aria-pressed="false" aria-label="Pin phrase to top">
+                <svg class="icon" aria-hidden="true"><use xlink:href="#icon-pin"></use></svg><span>Pin</span>
+              </button>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    {% endif %}
+    {% endfor %}
+  </div>
+
+  <div class="card mt-5" id="noMatchesCard" style="display: none;">
+    <div class="card-body text-center py-8">
+      <p class="text-secondary mb-0">No phrases match your search. Try another word or clear the filter box.</p>
+    </div>
+  </div>
+  {% else %}
+  <div class="card">
+    <div class="card-body text-center py-10">
+      {{ empty_state('chat-dots', 'No phrases available', 'Communication phrases will appear here when added by content editors.', size='large') }}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Full-screen Show Large Overlay -->
+<div class="phrase-large-overlay" id="phraseLargeOverlay" role="dialog" aria-modal="true" aria-label="Large phrase display">
+  <button type="button" class="phrase-large-close" id="phraseLargeClose" aria-label="Close large display">Close (Esc)</button>
+  <div>
+    <p class="phrase-large-text" id="phraseLargeText"></p>
+    <button type="button" class="btn btn-primary btn-lg" id="phraseLargeCopy">
+      <svg class="icon" aria-hidden="true"><use xlink:href="#icon-clipboard"></use></svg>
+      Copy Phrase
+    </button>
+  </div>
+</div>
+
+<!-- Toast for copy feedback -->
+<div class="toast-container" id="copyToastContainer"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function() {
+    'use strict';
+
+    const PIN_KEY = 'a11y-pinned-phrases';
+    const filterInput = document.getElementById('phraseFilterInput');
+    const countBadge = document.getElementById('phraseCountBadge');
+    const noMatchesCard = document.getElementById('noMatchesCard');
+    const pinnedCard = document.getElementById('pinnedCard');
+    const pinnedList = document.getElementById('pinnedList');
+    const pinnedCount = document.getElementById('pinnedCount');
+    const largeOverlay = document.getElementById('phraseLargeOverlay');
+    const largeText = document.getElementById('phraseLargeText');
+    const largeClose = document.getElementById('phraseLargeClose');
+    const largeCopy = document.getElementById('phraseLargeCopy');
+    let currentLargePhrase = '';
+
+    function getPinned() {
+      try {
+        return JSON.parse(localStorage.getItem(PIN_KEY) || '[]');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function savePinned(list) {
+      try {
+        localStorage.setItem(PIN_KEY, JSON.stringify(list));
+      } catch (e) {}
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function renderPinned() {
+      if (!pinnedCard || !pinnedList) return;
+      const pinned = getPinned();
+      const pinnedIds = new Set(pinned.map(p => p.id));
+
+      document.querySelectorAll('.btn-pin[data-pin-id]').forEach(btn => {
+        const isPinned = pinnedIds.has(btn.dataset.pinId);
+        btn.setAttribute('aria-pressed', isPinned ? 'true' : 'false');
+        const label = btn.querySelector('span');
+        if (label) label.textContent = isPinned ? 'Pinned' : 'Pin';
+      });
+
+      if (pinned.length === 0) {
+        pinnedCard.style.display = 'none';
+        pinnedList.innerHTML = '';
+        return;
+      }
+
+      pinnedCard.style.display = 'block';
+      pinnedCount.textContent = String(pinned.length);
+      pinnedList.innerHTML = pinned.map((p, idx) => `
+        <li class="px-5 py-4 phrase-item ${idx < pinned.length - 1 ? 'border-bottom border-light' : ''}">
+          <p class="text-md fw-medium text-primary mb-3" style="line-height: 1.5;">${escapeHtml(p.text)}</p>
+          <div class="phrase-actions">
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-phrase="${escapeHtml(p.text)}">
+              <svg class="icon" aria-hidden="true"><use xlink:href="#icon-clipboard"></use></svg>Copy
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-primary" data-show-large="${escapeHtml(p.text)}">
+              <svg class="icon" aria-hidden="true"><use xlink:href="#icon-maximize"></use></svg>Show Large
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-danger" data-unpin-id="${escapeHtml(p.id)}">Unpin</button>
+          </div>
+        </li>
+      `).join('');
+    }
+
+    function copyText(phrase, btn) {
+      const showFeedback = function() {
+        if (window.AccessibilityHub && window.AccessibilityHub.showToast) {
+          window.AccessibilityHub.showToast('Phrase copied to clipboard', 'success', 2000);
+        }
+        if (!btn) return;
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<svg class="icon" aria-hidden="true"><use xlink:href="#icon-check"></use></svg><span>Copied!</span>';
+        btn.classList.add('btn-success');
+        btn.classList.remove('btn-outline-secondary');
+        setTimeout(function() {
+          btn.innerHTML = originalText;
+          btn.classList.remove('btn-success');
+          btn.classList.add('btn-outline-secondary');
+        }, 1500);
+      };
+
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(phrase).then(showFeedback).catch(function() {
+          const textarea = document.createElement('textarea');
+          textarea.value = phrase;
+          document.body.appendChild(textarea);
+          textarea.select();
+          document.execCommand('copy');
+          document.body.removeChild(textarea);
+          showFeedback();
+        });
+      } else {
+        const textarea = document.createElement('textarea');
+        textarea.value = phrase;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showFeedback();
+      }
+    }
+
+    function openLarge(phrase) {
+      currentLargePhrase = phrase;
+      largeText.textContent = phrase;
+      largeOverlay.classList.add('show');
+      largeClose.focus();
+    }
+
+    function closeLarge() {
+      largeOverlay.classList.remove('show');
+    }
+
+    document.addEventListener('click', function(e) {
+      const copyBtn = e.target.closest('[data-phrase]');
+      if (copyBtn) {
+        copyText(copyBtn.dataset.phrase, copyBtn);
+        return;
+      }
+      const largeBtn = e.target.closest('[data-show-large]');
+      if (largeBtn) {
+        openLarge(largeBtn.dataset.showLarge);
+        return;
+      }
+      const pinBtn = e.target.closest('[data-pin-id]');
+      if (pinBtn) {
+        const id = pinBtn.dataset.pinId;
+        const text = pinBtn.dataset.pinText;
+        let pinned = getPinned();
+        const exists = pinned.some(p => p.id === id);
+        if (exists) {
+          pinned = pinned.filter(p => p.id !== id);
+        } else {
+          pinned.unshift({ id, text });
+        }
+        savePinned(pinned);
+        renderPinned();
+        return;
+      }
+      const unpinBtn = e.target.closest('[data-unpin-id]');
+      if (unpinBtn) {
+        const id = unpinBtn.dataset.unpinId;
+        savePinned(getPinned().filter(p => p.id !== id));
+        renderPinned();
+      }
+    });
+
+    if (largeClose) largeClose.addEventListener('click', closeLarge);
+    if (largeOverlay) {
+      largeOverlay.addEventListener('click', function(e) {
+        if (e.target === largeOverlay) closeLarge();
+      });
+    }
+    if (largeCopy) {
+      largeCopy.addEventListener('click', function() {
+        copyText(currentLargePhrase, null);
+      });
+    }
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && largeOverlay && largeOverlay.classList.contains('show')) {
+        closeLarge();
+      }
+    });
+
+    if (filterInput) {
+      const items = Array.from(document.querySelectorAll('#phrasesGrid .phrase-item'));
+      const cards = Array.from(document.querySelectorAll('#phrasesGrid .phrase-category-card'));
+      const updateCount = (visible) => {
+        if (countBadge) {
+          countBadge.textContent = visible === items.length ? `All ${items.length} phrases` : `${visible} of ${items.length}`;
+        }
+      };
+      updateCount(items.length);
+
+      filterInput.addEventListener('input', function() {
+        const q = this.value.trim().toLowerCase();
+        let visibleTotal = 0;
+        items.forEach(item => {
+          const text = (item.dataset.phraseText || '').toLowerCase();
+          const show = !q || text.includes(q);
+          item.classList.toggle('is-hidden', !show);
+          if (show) visibleTotal++;
+        });
+        cards.forEach(card => {
+          const hasVisible = card.querySelectorAll('.phrase-item:not(.is-hidden)').length > 0;
+          card.style.display = hasVisible ? '' : 'none';
+        });
+        if (noMatchesCard) {
+          noMatchesCard.style.display = visibleTotal === 0 ? 'block' : 'none';
+        }
+        updateCount(visibleTotal);
+      });
+    }
+
+    renderPinned();
+  })();
+</script>
+{% endblock %}

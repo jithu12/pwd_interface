@@ -1,0 +1,504 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import badge, status_badge, empty_state %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-container">
+  <!-- Welcome Hero -->
+  <section class="hero-banner mb-6" aria-label="Welcome">
+    <div class="hero-banner-text">
+      <p class="hero-eyebrow">Accessibility Hub</p>
+      <h1 class="hero-title">Welcome back, {{ current_user.display_name }}</h1>
+      {% if can_admin %}
+      <p class="hero-subtitle">Manage platform users, operational queues, accessibility content, media assets, and system analytics from one workspace.</p>
+      {% elif can_manage_team %}
+      <p class="hero-subtitle">Review your team's accessibility requests, approve accommodations, and support your direct reports.</p>
+      {% elif can_coord_interp and can_coord_accom and can_coord_issue %}
+      <p class="hero-subtitle">Coordinate interpreter bookings, accommodations, accessibility issues, training media, and community content from one workspace.</p>
+      {% elif can_coord_interp %}
+      <p class="hero-subtitle">Coordinate ISL interpreter bookings, V-Shesh approvals, security gate passes, and assignments.</p>
+      {% elif can_coord_accom %}
+      <p class="hero-subtitle">Review workplace accommodation requests, follow up with employees, and track fulfillment.</p>
+      {% elif can_coord_issue %}
+      <p class="hero-subtitle">Triage, assign, resolve, and verify accessibility issues reported across the organization.</p>
+      {% elif can_upload_media %}
+      <p class="hero-subtitle">Upload training videos, manage the media library, and publish blog posts, phrases, and guides.</p>
+      {% elif can_manage_content %}
+      <p class="hero-subtitle">Publish employee community posts, curate communication phrases, and maintain accessibility guides.</p>
+      {% else %}
+      <p class="hero-subtitle">Manage your interpreter bookings, workplace accommodations, communication preferences, and accessibility resources in one place.</p>
+      {% endif %}
+    </div>
+    <div class="hero-actions">
+      {% if can_admin %}
+        <a href="{{ url_for('admin.index') }}" class="btn btn-hero-primary">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-gear"></use></svg>
+          <span>Admin Panel</span>
+        </a>
+        <a href="{{ url_for('operations.index') }}" class="btn btn-hero-secondary">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-window-stack"></use></svg>
+          <span>Operations</span>
+        </a>
+      {% elif can_manage_team %}
+        <a href="{{ url_for('manager.index') }}" class="btn btn-hero-primary">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-people"></use></svg>
+          <span>Manager Dashboard</span>
+        </a>
+        {% if can_submit_interp %}
+        <a href="{{ url_for('interpreter.create') }}" class="btn btn-hero-secondary">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-plus-lg"></use></svg>
+          <span>Request Interpreter</span>
+        </a>
+        {% endif %}
+      {% elif can_coord_interp and can_coord_accom and can_coord_issue %}
+        <a href="{{ url_for('operations.index') }}" class="btn btn-hero-primary">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-window-stack"></use></svg>
+          <span>Open Operations</span>
+        </a>
+        <a href="{{ url_for('community.manage') }}" class="btn btn-hero-secondary">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-pencil"></use></svg>
+          <span>Manage Content</span>
+        </a>
+      {% elif can_coord_interp %}
+        <a href="{{ url_for('operations.interpreter_queue') }}" class="btn btn-hero-primary">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-list-check"></use></svg>
+          <span>Open Interpreter Queue</span>
+        </a>
+        <a href="{{ url_for('community.index') }}" class="btn btn-hero-secondary">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-newspaper"></use></svg>
+          <span>Community Feed</span>
+        </a>
+      {% elif can_coord_accom %}
+        <a href="{{ url_for('operations.accommodation_queue') }}" class="btn btn-hero-primary">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-list-check"></use></svg>
+          <span>Open Accommodation Queue</span>
+        </a>
+        <a href="{{ url_for('community.index') }}" class="btn btn-hero-secondary">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-newspaper"></use></svg>
+          <span>Community Feed</span>
+        </a>
+      {% elif can_coord_issue %}
+        <a href="{{ url_for('operations.issue_queue') }}" class="btn btn-hero-primary">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-list-check"></use></svg>
+          <span>Open Issue Queue</span>
+        </a>
+        <a href="{{ url_for('community.index') }}" class="btn btn-hero-secondary">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-newspaper"></use></svg>
+          <span>Community Feed</span>
+        </a>
+      {% elif can_upload_media %}
+        <a href="{{ url_for('media.upload') }}" class="btn btn-hero-primary">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-upload"></use></svg>
+          <span>Upload Video</span>
+        </a>
+        <a href="{{ url_for('community.manage') }}" class="btn btn-hero-secondary">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-pencil"></use></svg>
+          <span>Manage Blog Posts</span>
+        </a>
+      {% elif can_manage_content %}
+        <a href="{{ url_for('community.create') }}" class="btn btn-hero-primary">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-plus-lg"></use></svg>
+          <span>New Blog Post</span>
+        </a>
+        <a href="{{ url_for('knowledge.admin_phrases') }}" class="btn btn-hero-secondary">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-chat-square-text"></use></svg>
+          <span>Manage Phrases</span>
+        </a>
+      {% else %}
+        {% if can_submit_interp %}
+        <a href="{{ url_for('interpreter.create') }}" class="btn btn-hero-primary">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-plus-lg"></use></svg>
+          <span>Request Interpreter</span>
+        </a>
+        {% endif %}
+        {% if can_report_issue %}
+        <a href="{{ url_for('issues.create') }}" class="btn btn-hero-secondary">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-bug"></use></svg>
+          <span>Report a Problem</span>
+        </a>
+        {% endif %}
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Role-Aware Stats Cards -->
+  <div class="stats-grid">
+    {% if can_admin %}
+      <div class="stat-card stat-card-accent stat-accent-brand">
+        <div class="stat-label">Active Users</div>
+        <div class="stat-value">{{ role_stats.get('active_users', 0) }}</div>
+        <div class="stat-meta">Registered accounts</div>
+      </div>
+      <div class="stat-card stat-card-accent stat-accent-info">
+        <div class="stat-label">Open Interpreter Queue</div>
+        <div class="stat-value">{{ role_stats.get('interpreter_open', 0) }}</div>
+        <div class="stat-meta">Active bookings</div>
+      </div>
+      <div class="stat-card stat-card-accent stat-accent-success">
+        <div class="stat-label">Open Accommodations</div>
+        <div class="stat-value">{{ role_stats.get('accommodation_open', 0) }}</div>
+        <div class="stat-meta">Active requests</div>
+      </div>
+      <div class="stat-card stat-card-accent stat-accent-warning">
+        <div class="stat-label">Open Issues</div>
+        <div class="stat-value">{{ role_stats.get('issues_open', 0) }}</div>
+        <div class="stat-meta">Reported barriers</div>
+      </div>
+    {% elif can_coord_interp or can_coord_accom or can_coord_issue %}
+      {% if can_coord_interp %}
+      <div class="stat-card stat-card-accent stat-accent-brand">
+        <div class="stat-label">Open Interpreter Queue</div>
+        <div class="stat-value">{{ role_stats.get('interpreter_open', 0) }}</div>
+        <div class="stat-meta">Awaiting action or completion</div>
+      </div>
+      {% endif %}
+      {% if can_coord_accom %}
+      <div class="stat-card stat-card-accent stat-accent-success">
+        <div class="stat-label">Open Accommodations</div>
+        <div class="stat-value">{{ role_stats.get('accommodation_open', 0) }}</div>
+        <div class="stat-meta">In review or fulfillment</div>
+      </div>
+      {% endif %}
+      {% if can_coord_issue %}
+      <div class="stat-card stat-card-accent stat-accent-warning">
+        <div class="stat-label">Open Issues</div>
+        <div class="stat-value">{{ role_stats.get('issues_open', 0) }}</div>
+        <div class="stat-meta">Pending triage or resolution</div>
+      </div>
+      {% endif %}
+      <div class="stat-card stat-card-accent stat-accent-info">
+        <div class="stat-label">Published Guides</div>
+        <div class="stat-value">{{ guides|length }}</div>
+        <div class="stat-meta">In Accessibility Toolkit</div>
+      </div>
+    {% elif can_manage_content %}
+      <div class="stat-card stat-card-accent stat-accent-brand">
+        <div class="stat-label">Blog Posts</div>
+        <div class="stat-value">{{ role_stats.get('blog_posts', 0) }}</div>
+        <div class="stat-meta">Community Feed entries</div>
+      </div>
+      <div class="stat-card stat-card-accent stat-accent-info">
+        <div class="stat-label">Phrase Templates</div>
+        <div class="stat-value">{{ role_stats.get('phrases', 0) }}</div>
+        <div class="stat-meta">Communication phrases</div>
+      </div>
+      <div class="stat-card stat-card-accent stat-accent-success">
+        <div class="stat-label">Toolkit Guides</div>
+        <div class="stat-value">{{ role_stats.get('guides_total', 0) }}</div>
+        <div class="stat-meta">Total guides</div>
+      </div>
+      {% if can_view_media %}
+      <div class="stat-card stat-card-accent stat-accent-warning">
+        <div class="stat-label">Media Assets</div>
+        <div class="stat-value">{{ role_stats.get('media_count', 0) }}</div>
+        <div class="stat-meta">Uploaded videos</div>
+      </div>
+      {% endif %}
+    {% elif can_manage_team %}
+      <div class="stat-card stat-card-accent stat-accent-brand">
+        <div class="stat-label">Team Members</div>
+        <div class="stat-value">{{ role_stats.get('team_members', 0) }}</div>
+        <div class="stat-meta">Direct reports</div>
+      </div>
+      <div class="stat-card stat-card-accent stat-accent-warning">
+        <div class="stat-label">Team Open Requests</div>
+        <div class="stat-value">{{ role_stats.get('team_open_requests', 0) }}</div>
+        <div class="stat-meta">Across your team</div>
+      </div>
+      <div class="stat-card stat-card-accent stat-accent-info">
+        <div class="stat-label">My Open Requests</div>
+        <div class="stat-value">{{ my_requests|length }}</div>
+        <div class="stat-meta">Submitted for you</div>
+      </div>
+      <div class="stat-card stat-card-accent stat-accent-success">
+        <div class="stat-label">My Preferences</div>
+        <div class="stat-value">{{ my_preferences|length }}</div>
+        <div class="stat-meta">In your Accessibility Passport</div>
+      </div>
+    {% else %}
+      <div class="stat-card stat-card-accent stat-accent-brand">
+        <div class="stat-label">Open Requests</div>
+        <div class="stat-value">{{ my_requests|length }}</div>
+        <div class="stat-meta">Active across all types</div>
+      </div>
+      <div class="stat-card stat-card-accent stat-accent-info">
+        <div class="stat-label">Upcoming Meetings</div>
+        <div class="stat-value">{{ upcoming_meetings|length }}</div>
+        <div class="stat-meta">With interpreter support</div>
+      </div>
+      <div class="stat-card stat-card-accent stat-accent-success">
+        <div class="stat-label">My Preferences</div>
+        <div class="stat-value">{{ my_preferences|length }}</div>
+        <div class="stat-meta">In your Accessibility Passport</div>
+      </div>
+      <div class="stat-card stat-card-accent stat-accent-warning">
+        <div class="stat-label">Available Guides</div>
+        <div class="stat-value">{{ guides|length }}</div>
+        <div class="stat-meta">Ready to explore</div>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Team Open Requests (for managers) -->
+  {% if can_manage_team %}
+  <div class="card mb-6">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <h2 class="card-title">Team Open Requests</h2>
+      <a href="{{ url_for('manager.team_requests') }}" class="btn btn-sm btn-outline-primary">View All</a>
+    </div>
+    {% if team_open_requests %}
+    <div class="table-container">
+      <table class="table">
+        <thead>
+          <tr>
+            <th style="width: 140px;">Reference</th>
+            <th>Employee</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th>Priority</th>
+            <th>Target Date</th>
+            <th style="width: 100px;"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for req in team_open_requests %}
+          <tr>
+            <td><a href="{{ url_for('employee.request_detail', request_id=req.id) }}" class="ref-link">{{ req.public_ref }}</a></td>
+            <td class="fw-medium">{{ req.subject.display_name if req.subject else '—' }}</td>
+            <td>{{ badge(req.request_type.value.replace('_', ' ').title(), 'info' if req.request_type.value == 'interpreter' else 'success' if req.request_type.value == 'accommodation' else 'warning') }}</td>
+            <td>{{ status_badge(req.status.value) }}</td>
+            <td>{{ badge(req.priority.value.title(), 'danger' if req.priority.value == 'urgent' else 'warning' if req.priority.value == 'high' else 'info' if req.priority.value == 'medium' else 'default') }}</td>
+            <td>{% if req.target_date %}{{ req.target_date.strftime('%Y-%m-%d') }}{% else %}—{% endif %}</td>
+            <td class="text-end">
+              <a href="{{ url_for('employee.request_detail', request_id=req.id) }}" class="btn btn-sm btn-outline-primary">View</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-state-icon" aria-hidden="true">📋</div>
+      <h3 class="empty-state-title">No open team requests</h3>
+      <p class="empty-state-desc">Your team doesn't have any open requests right now.</p>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- My Open Requests (for employees/buddies, or managers who have personal requests) -->
+  {% if has_personal_requests and (not can_manage_team or my_requests) %}
+  <div class="card mb-6">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <h2 class="card-title">My Open Requests</h2>
+      <a href="{{ url_for('employee.my_requests') }}" class="btn btn-sm btn-outline-primary">View All</a>
+    </div>
+    {% if my_requests %}
+    <div class="table-container">
+      <table class="table">
+        <thead>
+          <tr>
+            <th style="width: 140px;">Reference</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th>Priority</th>
+            <th>Target Date</th>
+            <th style="width: 100px;"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for req in my_requests %}
+          <tr>
+            <td><a href="{{ url_for('employee.request_detail', request_id=req.id) }}" class="ref-link">{{ req.public_ref }}</a></td>
+            <td>{{ badge(req.request_type.value.replace('_', ' ').title(), 'info' if req.request_type.value == 'interpreter' else 'success' if req.request_type.value == 'accommodation' else 'warning') }}</td>
+            <td>{{ status_badge(req.status.value) }}</td>
+            <td>{{ badge(req.priority.value.title(), 'danger' if req.priority.value == 'urgent' else 'warning' if req.priority.value == 'high' else 'info' if req.priority.value == 'medium' else 'default') }}</td>
+            <td>{% if req.target_date %}{{ req.target_date.strftime('%Y-%m-%d') }}{% else %}—{% endif %}</td>
+            <td class="text-end">
+              <a href="{{ url_for('employee.request_detail', request_id=req.id) }}" class="btn btn-sm btn-outline-primary">View</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-state-icon" aria-hidden="true">📋</div>
+      <h3 class="empty-state-title">No open requests</h3>
+      <p class="empty-state-desc">You don't have any open requests at the moment.</p>
+      {% if can_submit_interp %}
+      <a href="{{ url_for('interpreter.index') }}" class="btn btn-primary">Create a new request</a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- Secondary Row -->
+  <div class="grid {% if has_personal_requests %}grid-2{% else %}grid-2{% endif %} mb-6">
+    {% if has_personal_requests %}
+    <div class="card h-100">
+      <div class="card-header">
+        <h2 class="card-title">Upcoming Interpreter Meetings</h2>
+      </div>
+      <div class="card-body">
+        {% if upcoming_meetings %}
+        <ul class="list-group list-group-flush">
+          {% for item in upcoming_meetings %}
+          <li class="list-group-item d-flex justify-content-between align-items-start gap-3">
+            <div style="flex: 1; min-width: 0;">
+              <div class="fw-semibold text-sm">{{ item.request.public_ref }}: {{ item.detail.meeting_title }}</div>
+              <div class="text-xs text-muted mt-1">{{ item.detail.meeting_date.strftime('%Y-%m-%d') }} at {{ item.detail.start_time.strftime('%H:%M') }} ({{ item.detail.sg_office.value }})</div>
+            </div>
+            <span class="badge badge-{% if item.request.status.value in ['approved', 'assigned', 'confirmed'] %}success{% else %}warning{% endif %}">{{ item.request.status.value.replace('_', ' ').title() }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-muted text-center py-4 mb-0">No upcoming interpreter-supported meetings.</p>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="card h-100">
+      <div class="card-header">
+        <h2 class="card-title">Workspace Overview</h2>
+      </div>
+      <div class="card-body">
+        <div class="btn-group-vertical w-100">
+          {% if can_admin %}
+          <a href="{{ url_for('admin.users') }}" class="btn btn-primary btn-align-start">
+            <i class="bi bi-people me-2" style="font-size: 1.1rem;"></i>Manage Users &amp; Roles
+          </a>
+          <a href="{{ url_for('analytics.index') }}" class="btn btn-outline-primary btn-align-start">
+            <i class="bi bi-graph-up me-2" style="font-size: 1.1rem;"></i>View Analytics
+          </a>
+          {% endif %}
+          {% if can_coord_interp %}
+          <a href="{{ url_for('operations.interpreter_queue') }}" class="btn btn-outline-primary btn-align-start">
+            <i class="bi bi-person-badge me-2" style="font-size: 1.1rem;"></i>Interpreter Queue
+          </a>
+          {% endif %}
+          {% if can_coord_accom %}
+          <a href="{{ url_for('operations.accommodation_queue') }}" class="btn btn-outline-primary btn-align-start">
+            <i class="bi bi-tools me-2" style="font-size: 1.1rem;"></i>Accommodation Queue
+          </a>
+          {% endif %}
+          {% if can_coord_issue %}
+          <a href="{{ url_for('operations.issue_queue') }}" class="btn btn-outline-primary btn-align-start">
+            <i class="bi bi-bug me-2" style="font-size: 1.1rem;"></i>Issue Queue
+          </a>
+          {% endif %}
+          {% if can_upload_media %}
+          <a href="{{ url_for('media.library') }}" class="btn btn-primary btn-align-start">
+            <i class="bi bi-film me-2" style="font-size: 1.1rem;"></i>Media Library
+          </a>
+          <a href="{{ url_for('media.upload') }}" class="btn btn-outline-primary btn-align-start">
+            <i class="bi bi-upload me-2" style="font-size: 1.1rem;"></i>Upload Video
+          </a>
+          {% endif %}
+          {% if can_manage_content %}
+          <a href="{{ url_for('community.manage') }}" class="btn btn-outline-primary btn-align-start">
+            <i class="bi bi-newspaper me-2" style="font-size: 1.1rem;"></i>Manage Blog Posts
+          </a>
+          <a href="{{ url_for('knowledge.admin_phrases') }}" class="btn btn-outline-secondary btn-align-start">
+            <i class="bi bi-chat-square-text me-2" style="font-size: 1.1rem;"></i>Manage Phrases
+          </a>
+          <a href="{{ url_for('knowledge.admin_guides') }}" class="btn btn-outline-secondary btn-align-start">
+            <i class="bi bi-collection me-2" style="font-size: 1.1rem;"></i>Manage Guides
+          </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card h-100">
+      <div class="card-header">
+        <h2 class="card-title">Quick Actions</h2>
+      </div>
+      <div class="card-body">
+        <div class="btn-group-vertical w-100">
+          {% if can_manage_team %}
+          <a href="{{ url_for('manager.index') }}" class="btn btn-primary btn-align-start">
+            <i class="bi bi-people me-2" style="font-size: 1.1rem;"></i>Manager Dashboard
+          </a>
+          <a href="{{ url_for('manager.team_requests') }}" class="btn btn-outline-primary btn-align-start">
+            <i class="bi bi-list-task me-2" style="font-size: 1.1rem;"></i>Review Team Requests
+          </a>
+          {% endif %}
+          {% if can_submit_interp %}
+          <a href="{{ url_for('interpreter.index') }}" class="btn {% if not can_manage_team %}btn-primary{% else %}btn-outline-primary{% endif %} btn-align-start">
+            <i class="bi bi-person-badge me-2" style="font-size: 1.1rem;"></i>Request Interpreter
+          </a>
+          {% endif %}
+          {% if can_submit_accom %}
+          <a href="{{ url_for('accommodation.index') }}" class="btn btn-outline-primary btn-align-start">
+            <i class="bi bi-tools me-2" style="font-size: 1.1rem;"></i>Request Accommodation
+          </a>
+          {% endif %}
+          {% if can_report_issue %}
+          <a href="{{ url_for('issues.index') }}" class="btn btn-outline-primary btn-align-start">
+            <i class="bi bi-exclamation-triangle me-2" style="font-size: 1.1rem;"></i>Report a Problem
+          </a>
+          {% endif %}
+          {% if can_manage_pref %}
+          <a href="{{ url_for('preferences.index') }}" class="btn btn-outline-secondary btn-align-start">
+            <i class="bi bi-sliders me-2" style="font-size: 1.1rem;"></i>Manage My Preferences
+          </a>
+          {% endif %}
+          {% if can_view_media and not can_upload_media %}
+          <a href="{{ url_for('media.library') }}" class="btn btn-outline-secondary btn-align-start">
+            <i class="bi bi-film me-2" style="font-size: 1.1rem;"></i>Browse Media Library
+          </a>
+          {% endif %}
+          <a href="{{ url_for('community.index') }}" class="btn btn-outline-secondary btn-align-start">
+            <i class="bi bi-newspaper me-2" style="font-size: 1.1rem;"></i>Community Feed
+          </a>
+          <a href="{{ url_for('knowledge.phrases') }}" class="btn btn-outline-secondary btn-align-start">
+            <i class="bi bi-chat-square-text me-2" style="font-size: 1.1rem;"></i>Communication Phrases
+          </a>
+          <a href="{{ url_for('knowledge.index') }}" class="btn btn-outline-secondary btn-align-start">
+            <i class="bi bi-book me-2" style="font-size: 1.1rem;"></i>View Toolkit &amp; Guides
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Latest Guides -->
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <h2 class="card-title">Latest Guides</h2>
+      <a href="{{ url_for('knowledge.index') }}" class="btn btn-sm btn-outline-primary">View All</a>
+    </div>
+    <div class="card-body">
+      {% if guides %}
+      <div class="grid grid-3">
+        {% for guide in guides %}
+        <div class="card guide-card h-100">
+          <div class="card-body d-flex flex-column h-100">
+            <span class="badge badge-neutral mb-2 align-self-start">{{ guide.category }}</span>
+            <h3 class="card-title-sm">{{ guide.title }}</h3>
+            <p class="text-muted small flex-grow-1">{{ guide.content_md | replace('#', '') | replace('*', '') | truncate(110) }}</p>
+            <a href="{{ url_for('knowledge.guide_detail', slug=guide.slug) }}" class="btn btn-sm btn-primary mt-auto align-self-start">
+              <i class="bi bi-book me-1"></i>Read Guide
+            </a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-state-icon" aria-hidden="true">📚</div>
+        <h3 class="empty-state-title">No guides available</h3>
+        <p class="empty-state-desc">Check back soon for new accessibility guides.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import action_button, breadcrumb with context %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-container">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">{{ title }}</h1>
+      <p class="page-subtitle">Manage and coordinate {{ title.lower() }} requests</p>
+    </div>
+    <a href="{{ url_for('operations.index') }}" class="btn btn-outline-secondary btn-sm">
+      <svg class="icon" aria-hidden="true"><use xlink:href="#icon-arrow-left"></use></svg>
+      Back to Dashboard
+    </a>
+  </header>
+
+  <!-- Filters -->
+  <div class="filter-card mb-6">
+    <div class="card-body">
+      <form method="get" class="filter-form">
+        <div class="filter-group" style="flex: 2; min-width: 220px;">
+          <label for="q">Search</label>
+          <input type="search" class="form-control" id="q" name="q" value="{{ search_q or '' }}" placeholder="Reference (e.g. INT-1001), employee name or email">
+        </div>
+        <div class="filter-group">
+          <label for="status">Filter by Status</label>
+          <select class="form-select" id="status" name="status">
+            <option value="">All Statuses</option>
+            {% for value, label in statuses %}
+            <option value="{{ value }}" {% if current_status == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="filter-actions">
+          <button type="submit" class="btn btn-primary">
+            <svg class="icon" aria-hidden="true"><use xlink:href="#icon-funnel"></use></svg>
+            Filter
+          </button>
+          <a href="{{ url_for(request.endpoint) }}" class="btn btn-outline-secondary">
+            <svg class="icon" aria-hidden="true"><use xlink:href="#icon-x-lg"></use></svg>
+            Clear
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Queue Table -->
+  {% if requests.items %}
+  <div class="card">
+    <div class="overflow-x-auto">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Reference</th>
+            <th>Employee</th>
+            <th>Key Details</th>
+            <th>Status</th>
+            <th>Priority</th>
+            <th>Assignee</th>
+            <th>Created</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for req in requests.items %}
+          <tr>
+            <td>
+              {% if request_type == 'interpreter' %}
+              <a href="{{ url_for('interpreter.detail', request_id=req.id) }}" class="fw-semibold text-brand">{{ req.public_ref }}</a>
+              {% elif request_type == 'accommodation' %}
+              <a href="{{ url_for('accommodation.detail', request_id=req.id) }}" class="fw-semibold text-brand">{{ req.public_ref }}</a>
+              {% elif request_type == 'issue' %}
+              <a href="{{ url_for('issues.detail', request_id=req.id) }}" class="fw-semibold text-brand">{{ req.public_ref }}</a>
+              {% endif %}
+            </td>
+            <td>{{ req.subject.display_name }}</td>
+            <td>
+              {% if request_type == 'interpreter' and req.interpreter_detail %}
+              <div class="fw-medium">{{ req.interpreter_detail.meeting_date.strftime('%b %d, %Y') }} {{ req.interpreter_detail.start_time.strftime('%H:%M') }}</div>
+              <div class="text-xs text-tertiary">
+                {{ req.interpreter_detail.duration_minutes }} min · {{ req.interpreter_detail.support_type.value.replace('_', ' ').title() }}
+              </div>
+              {% elif request_type == 'accommodation' and req.accommodation_detail %}
+              <div class="fw-medium">{{ req.accommodation_detail.category.value.replace('_', ' ').title() }}</div>
+              <div class="text-xs text-tertiary">
+                {{ req.accommodation_detail.subcategory.replace('_', ' ').title() }}
+                {% if req.accommodation_detail.needed_by %} · Needed by: {{ req.accommodation_detail.needed_by.strftime('%b %d, %Y') }}{% endif %}
+              </div>
+              {% elif request_type == 'issue' and req.issue_detail %}
+              <div class="fw-medium">{{ req.issue_detail.affected_system }}</div>
+              <div class="text-xs text-tertiary">
+                {{ req.issue_detail.category.value.replace('_', ' ').title() }} · {{ req.issue_detail.impact_level.value.replace('_', ' ').title() }}
+              </div>
+              {% endif %}
+            </td>
+            <td>
+              <span class="badge badge-{{ 'info' if req.status.value in ['applied', 'reported', 'submitted_vshesh'] else 'warning' if req.status.value in ['in_review', 'needs_information', 'triaged', 'reopened', 'gate_pass_pending', 'pending_approval'] else 'success' if req.status.value in ['approved', 'assigned', 'in_progress', 'completed', 'resolved', 'verified', 'security_approved', 'vshesh_approved'] else 'danger' }}">
+                {{ req.status.value.replace('_', ' ') }}
+              </span>
+            </td>
+            <td>
+              <span class="badge badge-{{ 'danger' if req.priority.value == 'urgent' else 'warning' if req.priority.value == 'high' else 'info' if req.priority.value == 'medium' else 'success' }}">
+                {{ req.priority.value.title() }}
+              </span>
+            </td>
+            <td>
+              {% if req.assignee %}
+              <div class="d-flex align-center gap-2">
+                <div class="avatar avatar-sm bg-brand-100 text-brand">{{ req.assignee.display_name[0].upper() }}</div>
+                <span class="text-sm text-primary">{{ req.assignee.display_name }}</span>
+              </div>
+              {% else %}
+              <span class="text-sm text-tertiary fst-italic">Unassigned</span>
+              {% endif %}
+            </td>
+            <td class="text-sm text-secondary">{{ req.created_at.strftime('%b %d, %Y %H:%M') }}</td>
+            <td>
+              <div class="btn-group">
+                {% if request_type == 'interpreter' %}
+                <a href="{{ url_for('interpreter.detail', request_id=req.id) }}" class="btn btn-sm btn-outline-primary" aria-label="View request {{ req.public_ref }}">
+                  <svg class="icon" aria-hidden="true"><use xlink:href="#icon-eye"></use></svg>
+                  View
+                </a>
+                {% elif request_type == 'accommodation' %}
+                <a href="{{ url_for('accommodation.detail', request_id=req.id) }}" class="btn btn-sm btn-outline-primary" aria-label="View request {{ req.public_ref }}">
+                  <svg class="icon" aria-hidden="true"><use xlink:href="#icon-eye"></use></svg>
+                  View
+                </a>
+                {% elif request_type == 'issue' %}
+                <a href="{{ url_for('issues.detail', request_id=req.id) }}" class="btn btn-sm btn-outline-primary" aria-label="View request {{ req.public_ref }}">
+                  <svg class="icon" aria-hidden="true"><use xlink:href="#icon-eye"></use></svg>
+                  View
+                </a>
+                {% endif %}
+
+                {% if not req.assignee %}
+                <form method="post" action="{{ url_for('operations.assign_to_self', request_id=req.id) }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-sm btn-outline-success" title="Assign to me" aria-label="Assign request {{ req.public_ref }} to me">
+                    <svg class="icon" aria-hidden="true"><use xlink:href="#icon-person-plus"></use></svg>
+                  </button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if requests.pages > 1 %}
+    <div class="card-footer bg-neutral-50">
+      <nav aria-label="Pagination">
+        <ul class="pagination d-flex gap-1 justify-center flex-wrap">
+          {% if requests.has_prev %}
+          <li class="page-item">
+            <a class="page-link btn btn-sm btn-outline-secondary" href="{{ url_for(request.endpoint, page=requests.prev_num, status=current_status) }}">Previous</a>
+          </li>
+          {% endif %}
+
+          {% for page_num in requests.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if page_num %}
+              {% if page_num == requests.page %}
+              <li class="page-item"><span class="page-link btn btn-sm btn-primary">{{ page_num }}</span></li>
+              {% else %}
+              <li class="page-item">
+                <a class="page-link btn btn-sm btn-outline-secondary" href="{{ url_for(request.endpoint, page=page_num, status=current_status) }}">{{ page_num }}</a>
+              </li>
+              {% endif %}
+            {% else %}
+            <li class="page-item"><span class="page-link btn btn-sm btn-outline-secondary">...</span></li>
+            {% endif %}
+          {% endfor %}
+
+          {% if requests.has_next %}
+          <li class="page-item">
+            <a class="page-link btn btn-sm btn-outline-secondary" href="{{ url_for(request.endpoint, page=requests.next_num, status=current_status) }}">Next</a>
+          </li>
+          {% endif %}
+        </ul>
+      </nav>
+    </div>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="card">
+    <div class="empty-state empty-state-lg">
+      <div class="empty-state-icon" aria-hidden="true"><svg class="icon" style="width: 56px; height: 56px;"><use xlink:href="#icon-inbox"></use></svg></div>
+      <h2 class="empty-state-title">Queue is empty</h2>
+      <p class="empty-state-desc">No requests match the current filter.</p>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import action_button with context %}
+
+{% block title %}{% if guide %}Edit Guide{% else %}New Guide{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 900px; margin: 0 auto; padding: var(--space-6) var(--space-8);">
+  <div class="page-header">
+    <div class="page-header-content">
+      <h1 class="page-title">{% if guide %}Edit Guide{% else %}New Guide{% endif %}</h1>
+    </div>
+    <div class="page-header-actions">
+      {{ action_button(url_for('knowledge.admin_guides'), 'Back to List', variant='outline-secondary', icon='arrow-left') }}
+    </div>
+  </div>
+
+  <div class="card border-medium rounded-xl overflow-hidden bg-neutral-0">
+    <div class="card-body p-6">
+      <form method="post" novalidate id="guideForm">
+        {{ form.hidden_tag() }}
+
+        <!-- Basic Info -->
+        <div class="mb-6 pb-6 border-bottom border-light">
+          <h5 class="text-md fw-semibold text-primary mb-4 d-flex align-items-center gap-2">
+            <svg class="icon" aria-hidden="true" style="color: var(--color-brand); font-size: 1.1rem;"><use xlink:href="#icon-info-circle"></use></svg>Basic Information
+          </h5>
+
+          <div class="grid grid-2">
+            <div class="form-group">
+              <label for="{{ form.slug.id }}" class="form-label text-sm fw-semibold text-primary mb-2">{{ form.slug.label }} <span class="text-danger">*</span></label>
+              {{ form.slug(class="form-control" + (" is-invalid" if form.slug.errors else ""), aria_required="true") }}
+              {% if form.slug.errors %}
+              <div class="form-error text-xs text-danger mt-1">{{ form.slug.errors[0] }}</div>
+              {% endif %}
+              <div class="form-hint text-xs text-tertiary mt-1">URL-friendly identifier (e.g., teams-captions-setup)</div>
+            </div>
+
+            <div class="form-group">
+              <label for="{{ form.title.id }}" class="form-label text-sm fw-semibold text-primary mb-2">{{ form.title.label }} <span class="text-danger">*</span></label>
+              {{ form.title(class="form-control" + (" is-invalid" if form.title.errors else ""), aria_required="true") }}
+              {% if form.title.errors %}
+              <div class="form-error text-xs text-danger mt-1">{{ form.title.errors[0] }}</div>
+              {% endif %}
+            </div>
+
+            <div class="form-group col-span-2">
+              <label for="{{ form.category.id }}" class="form-label text-sm fw-semibold text-primary mb-2">{{ form.category.label }} <span class="text-danger">*</span></label>
+              {{ form.category(class="form-select" + (" is-invalid" if form.category.errors else ""), aria_required="true") }}
+              {% if form.category.errors %}
+              <div class="form-error text-xs text-danger mt-1">{{ form.category.errors[0] }}</div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Content -->
+        <div class="mb-6 pb-6 border-bottom border-light">
+          <h5 class="text-md fw-semibold text-primary mb-4 d-flex align-items-center gap-2">
+            <svg class="icon" aria-hidden="true" style="color: var(--color-brand); font-size: 1.1rem;"><use xlink:href="#icon-file-text"></use></svg>Guide Content
+          </h5>
+
+          <div class="form-group">
+            <label for="{{ form.content_md.id }}" class="form-label text-sm fw-semibold text-primary mb-2">{{ form.content_md.label }} <span class="text-danger">*</span></label>
+            {{ form.content_md(class="form-control" + (" is-invalid" if form.content_md.errors else ""), aria_required="true", rows="20", style="font-family: var(--font-family-mono); font-size: var(--font-size-sm);") }}
+            {% if form.content_md.errors %}
+            <div class="form-error text-xs text-danger mt-1">{{ form.content_md.errors[0] }}</div>
+            {% endif %}
+            <div class="form-hint text-xs text-tertiary mt-1">Write in Markdown. Supports headings, lists, code blocks, tables, images, etc.</div>
+          </div>
+        </div>
+
+        <!-- Video -->
+        <div class="mb-6 pb-6 border-bottom border-light">
+          <h5 class="text-md fw-semibold text-primary mb-4 d-flex align-items-center gap-2">
+            <svg class="icon" aria-hidden="true" style="color: var(--color-brand); font-size: 1.1rem;"><use xlink:href="#icon-camera-video"></use></svg>Video
+          </h5>
+
+          <div class="grid grid-2">
+            <div class="form-group col-span-2">
+              <label for="{{ form.video_url.id }}" class="form-label text-sm fw-semibold text-primary mb-2">{{ form.video_url.label }}</label>
+              {{ form.video_url(class="form-control" + (" is-invalid" if form.video_url.errors else "")) }}
+              {% if form.video_url.errors %}
+              <div class="form-error text-xs text-danger mt-1">{{ form.video_url.errors[0] }}</div>
+              {% endif %}
+              <div class="form-hint text-xs text-tertiary mt-1">YouTube, Vimeo, or direct video URL (optional)</div>
+            </div>
+
+            <div class="form-group col-span-2">
+              <div class="form-check p-3 bg-neutral-50 border border-light rounded-md">
+                {{ form.use_dummy_video(class="form-check-input") }}
+                {{ form.use_dummy_video.label(class="form-check-label text-sm fw-medium text-primary") }}
+                {% if form.use_dummy_video.description %}
+                <div class="form-hint text-xs text-tertiary mt-1">{{ form.use_dummy_video.description }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            {% if guide and guide.video_url %}
+            <div class="form-group col-span-2">
+              <div class="form-check p-3 bg-neutral-50 border border-warning-100 rounded-md" style="background: var(--color-warning-50);">
+                {{ form.remove_video(class="form-check-input", style="accent-color: var(--color-warning);") }}
+                {{ form.remove_video.label(class="form-check-label text-sm fw-medium text-primary") }}
+                {% if form.remove_video.description %}
+                <div class="form-hint text-xs text-tertiary mt-1">{{ form.remove_video.description }}</div>
+                {% endif %}
+                <div class="form-hint text-xs text-tertiary mt-1">Current video: <a href="{{ guide.video_url }}" target="_blank" rel="noopener" class="text-brand">{{ guide.video_url }}</a></div>
+              </div>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Publication -->
+        <div class="mb-6 pb-6 border-bottom border-light">
+          <h5 class="text-md fw-semibold text-primary mb-4 d-flex align-items-center gap-2">
+            <svg class="icon" aria-hidden="true" style="color: var(--color-brand); font-size: 1.1rem;"><use xlink:href="#icon-globe"></use></svg>Publication
+          </h5>
+
+          <div class="form-check p-3 bg-neutral-50 border border-light rounded-md">
+            {{ form.is_published(class="form-check-input" + (" is-invalid" if form.is_published.errors else "")) }}
+            {{ form.is_published.label(class="form-check-label text-sm fw-medium text-primary") }}
+            {% if form.is_published.errors %}
+            <div class="form-error text-xs text-danger mt-1">{{ form.is_published.errors[0] }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Submit -->
+        <div class="d-flex gap-2 flex-wrap pt-4 border-top border-light mt-2">
+          <button type="submit" class="btn btn-primary">
+            <svg class="icon" aria-hidden="true"><use xlink:href="#icon-save"></use></svg>{% if guide %}Save Changes{% else %}Create Guide{% endif %}
+          </button>
+          <a href="{{ url_for('knowledge.admin_guides') }}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function() {
+    'use strict';
+    document.addEventListener('DOMContentLoaded', function() {
+      const form = document.getElementById('guideForm');
+      if (form) {
+        form.addEventListener('submit', function(e) {
+          if (!form.checkValidity()) {
+            e.preventDefault();
+            e.stopPropagation();
+            const firstInvalid = form.querySelector(':invalid');
+            if (firstInvalid) firstInvalid.focus();
+          }
+          form.classList.add('was-validated');
+        });
+      }
+    });
+  })();
+</script>
+{% endblock %}

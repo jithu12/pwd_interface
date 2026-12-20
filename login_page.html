@@ -1,0 +1,244 @@
+
+<!DOCTYPE html>
+<html lang="en" class="">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="">
+  <title>Sign In — Accessibility Hub</title>
+
+  <!-- Design tokens & components -->
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/components.css">
+  <link rel="stylesheet" href="/static/css/layout.css">
+
+  
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+
+  <!-- HTMX for progressive enhancement -->
+  <script src="https://unpkg.com/htmx.org@1.9.10" integrity="sha384-D1Kt99CQMDuVetoL1lrYwg5t+9QdHe7NLX/SoJYkXDFfX37iInKRy5xLSi8nO7UC" crossorigin="anonymous" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- Live region for dynamic announcements -->
+  <div id="live-region" class="live-region" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Toast container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Header -->
+  <header class="site-header" role="banner">
+    <a href="/home" class="logo" aria-label="Accessibility Hub Home">
+      <span class="logo-mark" aria-hidden="true">SG</span>
+      <span class="logo-text">Accessibility Hub</span>
+    </a>
+    
+    <span class="demo-badge">Demo</span>
+    
+    <div class="header-spacer"></div>
+
+    <!-- Accessibility toolbar -->
+    <div class="a11y-toolbar" role="group" aria-label="Accessibility settings">
+      <button type="button" id="btn-text-smaller" class="btn-ghost btn-sm" aria-label="Decrease text size" data-action="text-size" data-value="-1">A−</button>
+      <button type="button" id="btn-text-reset" class="btn-ghost btn-sm" aria-label="Reset text size" data-action="text-size" data-value="0">Reset</button>
+      <button type="button" id="btn-text-larger" class="btn-ghost btn-sm" aria-label="Increase text size" data-action="text-size" data-value="1">A+</button>
+      <button type="button" id="btn-high-contrast" class="btn-ghost btn-sm" aria-label="Toggle high contrast mode" data-action="high-contrast" aria-pressed="false">◐ High contrast</button>
+    </div>
+
+    <!-- User info -->
+    
+  </header>
+
+  <!-- Page shell -->
+  <div class="page-shell" role="main">
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar" aria-label="Main navigation">
+      <ul class="sidebar-nav" role="list">
+        <li class="sidebar-group">Get Support</li>
+        <li><a href="/home" class="" ><span class="sidebar-icon" aria-hidden="true">🏠</span>Home</a></li>
+        <li><a href="/interpreter/" class="" ><span class="sidebar-icon" aria-hidden="true">🧑‍💼</span>Request Interpreter</a></li>
+        <li><a href="/accommodation/" class="" ><span class="sidebar-icon" aria-hidden="true">📝</span>Request Accommodation</a></li>
+        <li><a href="/knowledge/" class="" ><span class="sidebar-icon" aria-hidden="true">🎙️</span>Captions & Teams</a></li>
+        <li><a href="/issues/" class="" ><span class="sidebar-icon" aria-hidden="true">🐛</span>Report a Problem</a></li>
+
+        <li class="sidebar-group">My Profile</li>
+        <li><a href="/preferences/" class="" ><span class="sidebar-icon" aria-hidden="true">👤</span>Accessibility Passport</a></li>
+        <li><a href="/knowledge/phrases" class="" ><span class="sidebar-icon" aria-hidden="true">🗣️</span>Meeting Help Phrases</a></li>
+        <li><a href="/knowledge/guide/feedback" class="" ><span class="sidebar-icon" aria-hidden="true">❤️</span>Give Feedback</a></li>
+
+        <li class="sidebar-group">Learn & Explore</li>
+        <li><a href="/knowledge/" class="" ><span class="sidebar-icon" aria-hidden="true">🧰</span>Accessibility Toolkit</a></li>
+        <li><a href="/knowledge/guide/isl-basics" class="" ><span class="sidebar-icon" aria-hidden="true">🤟</span>Learn ISL</a></li>
+        <li><a href="/knowledge/guide/accessible-rooms" class="" ><span class="sidebar-icon" aria-hidden="true">🏢</span>Accessible Rooms</a></li>
+
+        
+
+        
+      </ul>
+    </nav>
+
+    <!-- Main Content -->
+    <main id="main-content" class="main-content" tabindex="-1">
+      
+        
+      
+
+      
+<div class="container">
+  <div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+      <div class="card mt-5">
+        <div class="card-header text-center">
+          <h2 class="h4 mb-0">Accessibility Hub</h2>
+          <p class="text-muted mb-0">Sign in to continue</p>
+        </div>
+        <div class="card-body">
+          
+            
+          
+
+          <form method="post" novalidate>
+            
+            <input type="hidden" name="csrf_token" value="IjQ5OGUzNjYwODljN2U5NzdkMWI3ZWNkMTdlZjFlOTRiNGMxY2UzZWIi.aySvwg.1IXgVce-4A8lOqi7mLQWgji0OwY" />
+            <div class="mb-3">
+              <label for="email" class="form-label">Email address</label>
+              <input type="email" class="form-control" id="email" name="email" placeholder="you@sg.com" required autofocus autocomplete="email">
+            </div>
+            <div class="mb-3">
+              <label for="password" class="form-label">Password</label>
+              <input type="password" class="form-control" id="password" name="password" placeholder="Enter password" required autocomplete="current-password">
+            </div>
+            <div class="d-grid mb-3">
+              <button type="submit" class="btn btn-primary">Sign In</button>
+            </div>
+          </form>
+
+          
+          <hr class="my-4">
+          <p class="text-muted small text-center mb-3">Demo Accounts (password: demo123)</p>
+          <div class="demo-accounts">
+            
+            <form method="post" class="d-inline-block me-2 mb-2">
+              <input type="hidden" name="csrf_token" value="IjQ5OGUzNjYwODljN2U5NzdkMWI3ZWNkMTdlZjFlOTRiNGMxY2UzZWIi.aySvwg.1IXgVce-4A8lOqi7mLQWgji0OwY" />
+              <input type="hidden" name="email" value="ravi.k@sg.com">
+              <input type="hidden" name="password" value="demo123">
+              <button type="submit" class="btn btn-outline-secondary btn-sm">
+                Ravi Kumar (Employee)
+              </button>
+            </form>
+            
+            <form method="post" class="d-inline-block me-2 mb-2">
+              <input type="hidden" name="csrf_token" value="IjQ5OGUzNjYwODljN2U5NzdkMWI3ZWNkMTdlZjFlOTRiNGMxY2UzZWIi.aySvwg.1IXgVce-4A8lOqi7mLQWgji0OwY" />
+              <input type="hidden" name="email" value="aditi.p@sg.com">
+              <input type="hidden" name="password" value="demo123">
+              <button type="submit" class="btn btn-outline-secondary btn-sm">
+                Aditi Patel (Employee)
+              </button>
+            </form>
+            
+            <form method="post" class="d-inline-block me-2 mb-2">
+              <input type="hidden" name="csrf_token" value="IjQ5OGUzNjYwODljN2U5NzdkMWI3ZWNkMTdlZjFlOTRiNGMxY2UzZWIi.aySvwg.1IXgVce-4A8lOqi7mLQWgji0OwY" />
+              <input type="hidden" name="email" value="nikhil.b@sg.com">
+              <input type="hidden" name="password" value="demo123">
+              <button type="submit" class="btn btn-outline-secondary btn-sm">
+                Nikhil Bose (Employee)
+              </button>
+            </form>
+            
+            <form method="post" class="d-inline-block me-2 mb-2">
+              <input type="hidden" name="csrf_token" value="IjQ5OGUzNjYwODljN2U5NzdkMWI3ZWNkMTdlZjFlOTRiNGMxY2UzZWIi.aySvwg.1IXgVce-4A8lOqi7mLQWgji0OwY" />
+              <input type="hidden" name="email" value="priya.s@sg.com">
+              <input type="hidden" name="password" value="demo123">
+              <button type="submit" class="btn btn-outline-secondary btn-sm">
+                Priya Sharma (Employee)
+              </button>
+            </form>
+            
+            <form method="post" class="d-inline-block me-2 mb-2">
+              <input type="hidden" name="csrf_token" value="IjQ5OGUzNjYwODljN2U5NzdkMWI3ZWNkMTdlZjFlOTRiNGMxY2UzZWIi.aySvwg.1IXgVce-4A8lOqi7mLQWgji0OwY" />
+              <input type="hidden" name="email" value="arjun.m@sg.com">
+              <input type="hidden" name="password" value="demo123">
+              <button type="submit" class="btn btn-outline-secondary btn-sm">
+                Arjun Mehta (Employee)
+              </button>
+            </form>
+            
+            <form method="post" class="d-inline-block me-2 mb-2">
+              <input type="hidden" name="csrf_token" value="IjQ5OGUzNjYwODljN2U5NzdkMWI3ZWNkMTdlZjFlOTRiNGMxY2UzZWIi.aySvwg.1IXgVce-4A8lOqi7mLQWgji0OwY" />
+              <input type="hidden" name="email" value="sunita.d@sg.com">
+              <input type="hidden" name="password" value="demo123">
+              <button type="submit" class="btn btn-outline-secondary btn-sm">
+                Sunita Desai (Manager)
+              </button>
+            </form>
+            
+            <form method="post" class="d-inline-block me-2 mb-2">
+              <input type="hidden" name="csrf_token" value="IjQ5OGUzNjYwODljN2U5NzdkMWI3ZWNkMTdlZjFlOTRiNGMxY2UzZWIi.aySvwg.1IXgVce-4A8lOqi7mLQWgji0OwY" />
+              <input type="hidden" name="email" value="interp.coord@sg.com">
+              <input type="hidden" name="password" value="demo123">
+              <button type="submit" class="btn btn-outline-secondary btn-sm">
+                Interpreter Coordinator (Interpreter Coordinator)
+              </button>
+            </form>
+            
+            <form method="post" class="d-inline-block me-2 mb-2">
+              <input type="hidden" name="csrf_token" value="IjQ5OGUzNjYwODljN2U5NzdkMWI3ZWNkMTdlZjFlOTRiNGMxY2UzZWIi.aySvwg.1IXgVce-4A8lOqi7mLQWgji0OwY" />
+              <input type="hidden" name="email" value="accom.coord@sg.com">
+              <input type="hidden" name="password" value="demo123">
+              <button type="submit" class="btn btn-outline-secondary btn-sm">
+                Accommodation Coordinator (Accommodation Coordinator)
+              </button>
+            </form>
+            
+            <form method="post" class="d-inline-block me-2 mb-2">
+              <input type="hidden" name="csrf_token" value="IjQ5OGUzNjYwODljN2U5NzdkMWI3ZWNkMTdlZjFlOTRiNGMxY2UzZWIi.aySvwg.1IXgVce-4A8lOqi7mLQWgji0OwY" />
+              <input type="hidden" name="email" value="issue.coord@sg.com">
+              <input type="hidden" name="password" value="demo123">
+              <button type="submit" class="btn btn-outline-secondary btn-sm">
+                Issue Coordinator (Issue Coordinator)
+              </button>
+            </form>
+            
+            <form method="post" class="d-inline-block me-2 mb-2">
+              <input type="hidden" name="csrf_token" value="IjQ5OGUzNjYwODljN2U5NzdkMWI3ZWNkMTdlZjFlOTRiNGMxY2UzZWIi.aySvwg.1IXgVce-4A8lOqi7mLQWgji0OwY" />
+              <input type="hidden" name="email" value="admin@sg.com">
+              <input type="hidden" name="password" value="demo123">
+              <button type="submit" class="btn btn-outline-secondary btn-sm">
+                System Admin (Admin)
+              </button>
+            </form>
+            
+            <form method="post" class="d-inline-block me-2 mb-2">
+              <input type="hidden" name="csrf_token" value="IjQ5OGUzNjYwODljN2U5NzdkMWI3ZWNkMTdlZjFlOTRiNGMxY2UzZWIi.aySvwg.1IXgVce-4A8lOqi7mLQWgji0OwY" />
+              <input type="hidden" name="email" value="content@sg.com">
+              <input type="hidden" name="password" value="demo123">
+              <button type="submit" class="btn btn-outline-secondary btn-sm">
+                Content Editor (Content Editor)
+              </button>
+            </form>
+            
+          </div>
+          
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    </main>
+  </div>
+
+  <!-- Footer -->
+  <footer class="site-footer" role="contentinfo">
+    <p><strong>Accessibility Hub</strong> — Internal accessibility support platform.</p>
+    <p>Designed to WCAG 2.2 AA · Plain language · Keyboard navigable · Screen reader compatible</p>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="/static/js/app.js"></script>
+  
+</body>
+</html>

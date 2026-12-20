@@ -1,0 +1,22 @@
+Hello {{ detail.sg_office.value.title() }} Security Team,
+
+Please arrange a visitor gate-pass for an external sign language interpreter from V-Shesh attending an in-person meeting. V-Shesh ({{ vshesh_email }}) is CC'd on this email.
+
+Reference: {{ req.public_ref }}
+Interpreter: {{ detail.assigned_interpreter_name or detail.preferred_interpreter_name or "To be confirmed by V-Shesh (CC'd)" }}
+Organisation: V-Shesh ({{ vshesh_email }})
+V-Shesh Approval Ref: {{ detail.vshesh_approval_ref or 'Recorded' }}
+Host / Employee: {{ employee.display_name }} ({{ employee.email }}){% if employee.job_title %} — {{ employee.job_title }}{% endif %}
+Visit Date: {{ detail.meeting_date.strftime('%A, %B %d, %Y') }}
+Arrival / Meeting Time: {{ detail.start_time.strftime('%H:%M') }} - {{ detail.end_time.strftime('%H:%M') if detail.end_time else 'TBD' }} ({{ detail.timezone }})
+Office: {{ detail.sg_office.value.title() }}
+Building: {{ detail.venue_building or 'TBD' }}
+Floor / Room: {{ detail.venue_floor_room or 'TBD' }}
+Address: {{ detail.venue_address or 'TBD' }}
+Purpose: {{ detail.meeting_title }} ({{ detail.support_type.value.upper() }} interpretation)
+{% if detail.venue_arrival_instructions %}Arrival Instructions: {{ detail.venue_arrival_instructions }}
+{% endif %}
+Please reply with the gate-pass approval reference for {{ req.public_ref }}.
+
+Thank you,
+Accessibility Hub

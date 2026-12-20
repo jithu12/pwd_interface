@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import breadcrumb, action_button, empty_state with context %}
+
+{% block title %}My Communication Card — Accessibility Hub{% endblock %}
+
+{% block content %}
+<div class="page-container" style="max-width: 820px;">
+  <div class="page-header no-print">
+    <div class="page-header-content">
+      {{ breadcrumb([
+        {'label': 'Home', 'url': url_for('employee.home')},
+        {'label': 'Accessibility Passport', 'url': url_for('preferences.index')},
+        {'label': 'Communication Card'}
+      ]) }}
+      <h1 class="page-title">My Communication Card</h1>
+      <p class="page-subtitle">Share your meeting communication needs in one click — paste into Teams/Outlook invites or print for in-person meetings.</p>
+    </div>
+    <div class="page-header-actions d-flex gap-2 flex-wrap">
+      <button type="button" class="btn btn-primary" id="btnCopyCard">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-clipboard"></use></svg>
+        Copy for Meeting Invite
+      </button>
+      <button type="button" class="btn btn-outline-secondary" onclick="window.print()">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-printer"></use></svg>
+        Print Card
+      </button>
+      {{ action_button(url_for('preferences.index'), 'Back to Passport', variant='outline-secondary', icon='arrow-left') }}
+    </div>
+  </div>
+
+  <div class="card" style="border: 2px solid var(--color-brand); border-radius: var(--radius-2xl); overflow: hidden;">
+    <div style="background: var(--color-bg-brand-bar); color: #ffffff; padding: var(--space-5) var(--space-6);">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+          <div style="font-size: var(--font-size-xs); text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.8; margin-bottom: 4px;">Accessibility Communication Card</div>
+          <h2 style="margin: 0; font-size: var(--font-size-2xl); color: #ffffff;">{{ current_user.display_name }}</h2>
+          <div style="font-size: var(--font-size-sm); opacity: 0.88; margin-top: 2px;">
+            {{ current_user.job_title or 'SG Employee' }}{% if current_user.sg_office %} &middot; {{ current_user.sg_office.title() }}{% endif %} &middot; {{ current_user.email }}
+          </div>
+        </div>
+        <span style="background: var(--color-brand); color: #fff; font-weight: 700; padding: 8px 14px; border-radius: var(--radius-lg); font-size: var(--font-size-sm);">SG Hub</span>
+      </div>
+    </div>
+
+    <div class="card-body" style="padding: var(--space-6);">
+      {% if prefs_by_category %}
+      <p class="text-sm text-secondary mb-5">To help us communicate smoothly in meetings and chats, please keep the following preferences in mind:</p>
+      <div class="grid grid-2" style="gap: var(--space-4);">
+        {% for category, items in prefs_by_category.items() %}
+        <div style="background: var(--color-neutral-50); border: 1px solid var(--color-border-light); border-radius: var(--radius-xl); padding: var(--space-4);">
+          <h3 class="text-xs text-tertiary text-uppercase fw-semibold mb-3" style="letter-spacing: 0.06em;">{{ category.replace('_', ' ') }}</h3>
+          <ul class="list-unstyled m-0" style="display: flex; flex-direction: column; gap: var(--space-2);">
+            {% for pref in items %}
+            <li class="text-sm" style="line-height: 1.5;">
+              <strong class="text-primary">{{ pref.option_key.replace('_', ' ').title() }}</strong>
+              {% if pref.free_text %}
+              <div class="text-secondary mt-1">{{ pref.free_text }}</div>
+              {% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="text-center py-6">
+        {{ empty_state('person', 'No preferences added yet', 'Add your communication and meeting preferences in your Accessibility Passport to populate this shareable card.', url_for('preferences.create'), 'Add Preference', 'large') }}
+      </div>
+      {% endif %}
+
+      <div class="border-top border-light mt-6 pt-4 text-xs text-tertiary d-flex justify-content-between flex-wrap gap-2">
+        <span>Generated from Accessibility Hub</span>
+        <span>Thank you for helping make every meeting inclusive.</span>
+      </div>
+    </div>
+  </div>
+
+  <textarea id="cardPlainText" class="sr-only" aria-hidden="true">Communication Preferences — {{ current_user.display_name }} ({{ current_user.email }})
+{% if prefs_by_category %}{% for category, items in prefs_by_category.items() %}
+{{ category.replace('_', ' ').title() }}:
+{% for pref in items %}- {{ pref.option_key.replace('_', ' ').title() }}{% if pref.free_text %}: {{ pref.free_text }}{% endif %}
+{% endfor %}{% endfor %}{% else %}- Please turn on live captions, speak one at a time, and share key decisions in chat.{% endif %}
+Thank you for helping make every meeting inclusive.</textarea>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function() {
+    'use strict';
+    const btn = document.getElementById('btnCopyCard');
+    const txt = document.getElementById('cardPlainText');
+    if (!btn || !txt) return;
+    btn.addEventListener('click', function() {
+      const value = txt.value.trim();
+      if (window.AccessibilityHub && window.AccessibilityHub.copyToClipboard) {
+        window.AccessibilityHub.copyToClipboard(value, 'Communication card copied! Paste it into your meeting invite.');
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(value);
+      }
+    });
+  })();
+</script>
+{% endblock %}

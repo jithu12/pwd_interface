@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}Report an Accessibility Issue{% endblock %}
+
+{% block extra_css %}
+<style>
+  .form-section { margin-bottom: var(--space-6); padding-bottom: var(--space-6); border-bottom: 1px solid var(--color-border-light); }
+  .form-section:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .severity-card {
+    border: 2px solid var(--color-border-medium);
+    border-radius: var(--radius-lg);
+    padding: var(--space-4);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    background: var(--color-neutral-50);
+  }
+  .severity-card:hover { border-color: var(--color-brand); background: var(--color-brand-50); }
+  .severity-card.selected { border-color: var(--color-brand); background: var(--color-brand-50); box-shadow: 0 0 0 3px var(--color-brand-100); }
+  .severity-card input { display: none; }
+  .severity-icon { font-size: 1.5rem; margin-bottom: var(--space-2); display: block; }
+  .severity-label { font-weight: var(--font-weight-semibold); font-size: var(--font-size-sm); }
+  .severity-desc { font-size: var(--font-size-xs); color: var(--color-text-tertiary); margin-top: var(--space-1); }
+  .severity-critical .severity-icon { color: var(--color-danger); }
+  .severity-high .severity-icon { color: var(--color-warning); }
+  .severity-medium .severity-icon { color: var(--color-info); }
+  .severity-low .severity-icon { color: var(--color-success); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-container" style="max-width: 900px;">
+  <div class="page-header d-flex justify-content-between align-items-center mb-6 flex-wrap gap-3">
+    <h1 class="page-title mb-0">Report an Accessibility Issue</h1>
+    <a href="{{ url_for('issues.index') }}" class="btn btn-outline-secondary">Back to Issues</a>
+  </div>
+
+  <div class="card">
+    <div class="card-body">
+      <form method="post" novalidate id="issueForm">
+        {{ form.hidden_tag() }}
+
+        <!-- Issue Details -->
+        <div class="form-section">
+          <h5 class="section-title mb-4"><i class="bi bi-exclamation-triangle me-2"></i>Issue Details</h5>
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="{{ form.category.id }}" class="form-label">{{ form.category.label }} <span class="required">*</span></label>
+              {{ form.category(class="form-select" + (" is-invalid" if form.category.errors else ""), aria_required="true") }}
+              {% if form.category.errors %}
+              <div class="form-error">{{ form.category.errors[0] }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label for="{{ form.impact_level.id }}" class="form-label">{{ form.impact_level.label }} <span class="required">*</span></label>
+              {{ form.impact_level(class="form-select" + (" is-invalid" if form.impact_level.errors else ""), aria_required="true") }}
+              {% if form.impact_level.errors %}
+              <div class="form-error">{{ form.impact_level.errors[0] }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-12">
+              <label for="{{ form.affected_system.id }}" class="form-label">{{ form.affected_system.label }} <span class="required">*</span></label>
+              {{ form.affected_system(class="form-control" + (" is-invalid" if form.affected_system.errors else ""), aria_required="true", placeholder="e.g., Building A - Level 3, Teams, Outlook, Intranet...") }}
+              {% if form.affected_system.errors %}
+              <div class="form-error">{{ form.affected_system.errors[0] }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-12">
+              <label for="{{ form.description.id }}" class="form-label">{{ form.description.label }} <span class="required">*</span></label>
+              {{ form.description(class="form-control" + (" is-invalid" if form.description.errors else ""), aria_required="true", rows="5") }}
+              {% if form.description.errors %}
+              <div class="form-error">{{ form.description.errors[0] }}</div>
+              {% endif %}
+              <div class="form-hint">Describe the accessibility barrier in detail. Include steps to reproduce, affected tools/pages, and impact on your work.</div>
+            </div>
+
+            <div class="col-12">
+              <label for="{{ form.workaround.id }}" class="form-label">{{ form.workaround.label }}</label>
+              {{ form.workaround(class="form-control" + (" is-invalid" if form.workaround.errors else ""), rows="3", placeholder="Is there a temporary workaround you are using?") }}
+              {% if form.workaround.errors %}
+              <div class="form-error">{{ form.workaround.errors[0] }}</div>
+              {% endif %}
+              <div class="form-hint">Optional: any temporary workaround you are using</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Submit -->
+        <div class="btn-group mt-4 pt-4 border-top">
+          <button type="submit" class="btn btn-primary btn-lg">
+            <i class="bi bi-send me-2"></i>Submit Issue
+          </button>
+          <a href="{{ url_for('issues.index') }}" class="btn btn-outline-secondary btn-lg">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function() {
+    'use strict';
+
+    // Form validation
+    document.addEventListener('DOMContentLoaded', function() {
+      const form = document.getElementById('issueForm');
+      if (form) {
+        form.addEventListener('submit', function(e) {
+          if (!form.checkValidity()) {
+            e.preventDefault();
+            e.stopPropagation();
+            const firstInvalid = form.querySelector(':invalid');
+            if (firstInvalid) firstInvalid.focus();
+          }
+          form.classList.add('was-validated');
+        });
+      }
+
+      // File input preview
+      const fileInput = document.querySelector('input[name="attachments"]');
+      if (fileInput) {
+        fileInput.addEventListener('change', function() {
+          const files = Array.from(this.files);
+          if (files.length > 0) {
+            console.log('Selected files:', files.map(f => f.name).join(', '));
+          }
+        });
+      }
+    });
+  })();
+</script>
+{% endblock %}

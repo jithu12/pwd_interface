@@ -1,0 +1,350 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import video_grid, video_grid_styles, action_button, breadcrumb with context %}
+
+{% block title %}Accessibility Toolkit{% endblock %}
+
+{% block extra_css %}
+{{ video_grid_styles() }}
+<style>
+  .guide-card {
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+    border: 1px solid var(--color-border-medium);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+  }
+  .guide-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--color-brand-200);
+  }
+
+  .category-tabs {
+    border-bottom: 1px solid var(--color-border-light);
+    margin-bottom: var(--space-6);
+    display: flex;
+    gap: var(--space-1);
+    overflow-x: auto;
+    padding-bottom: 1px;
+    scrollbar-width: none;
+  }
+  .category-tabs::-webkit-scrollbar { display: none; }
+  .category-tab {
+    padding: var(--space-3) var(--space-5);
+    border: none;
+    background: transparent;
+    color: var(--color-text-tertiary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    position: relative;
+  }
+  .category-tab:hover { color: var(--color-text-primary); background: var(--color-neutral-50); }
+  .category-tab.active { color: var(--color-brand); background: var(--color-brand-50); }
+  .category-tab.active::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--color-brand);
+  }
+
+  .tab-panel { display: none; animation: fadeIn var(--transition-normal); }
+  .tab-panel.active { display: block; }
+
+  .guides-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--space-4); }
+  @media (max-width: 768px) { .guides-grid { grid-template-columns: 1fr; } }
+
+  .phrases-cta { padding: var(--space-6); background: var(--color-brand-50); border: 1px solid var(--color-brand-100); border-radius: var(--radius-xl); text-align: center; }
+  .phrases-cta h3 { margin: 0 0 var(--space-2); font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
+  .phrases-cta p { margin: 0 0 var(--space-4); font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+  .phrases-cta .btn { padding: var(--space-3) var(--space-6); font-size: var(--font-size-sm); }
+
+  .admin-actions { padding: var(--space-5); background: var(--color-neutral-50); border-radius: var(--radius-xl); margin-top: var(--space-6); display: flex; gap: var(--space-3); flex-wrap: wrap; }
+  .admin-actions .btn { padding: var(--space-2) var(--space-4); font-size: var(--font-size-sm); }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+{% endblock %}
+
+{% block content %}
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-header-content">
+      {{ breadcrumb([
+        {'label': 'Home', 'url': url_for('employee.home')},
+        {'label': 'Learn & Explore', 'url': url_for('knowledge.index')},
+        {'label': 'Accessibility Toolkit'}
+      ]) }}
+      <h1 class="page-title">Accessibility Toolkit</h1>
+      <p class="page-subtitle">Guides, tools, and phrases for an accessible workplace</p>
+    </div>
+    <div class="page-header-actions">
+      {{ action_button(url_for('knowledge.search'), 'Search All', variant='outline-secondary', icon='search') }}
+    </div>
+  </div>
+
+  <!-- Category Tabs -->
+  <div class="category-tabs" id="categoryTabs" role="tablist" aria-label="Guide categories">
+    <button class="category-tab active" data-tab="teams" role="tab" aria-selected="true" aria-controls="teams-panel">
+      <svg class="icon" aria-hidden="true"><use xlink:href="#icon-people"></use></svg>Teams
+    </button>
+    <button class="category-tab" data-tab="windows" role="tab" aria-selected="false" aria-controls="windows-panel">
+      <svg class="icon" aria-hidden="true"><use xlink:href="#icon-window"></use></svg>Windows
+    </button>
+    <button class="category-tab" data-tab="m365" role="tab" aria-selected="false" aria-controls="m365-panel">
+      <svg class="icon" aria-hidden="true"><use xlink:href="#icon-window-stack"></use></svg>Microsoft 365
+    </button>
+    <button class="category-tab" data-tab="everyday" role="tab" aria-selected="false" aria-controls="everyday-panel">
+      <svg class="icon" aria-hidden="true"><use xlink:href="#icon-tools"></use></svg>Everyday Tools
+    </button>
+    <button class="category-tab" data-tab="phrases" role="tab" aria-selected="false" aria-controls="phrases-panel">
+      <svg class="icon" aria-hidden="true"><use xlink:href="#icon-chat-dots"></use></svg>Communication Phrases
+    </button>
+  </div>
+
+  <!-- Teams -->
+  <div class="tab-panel active" id="teams-panel" role="tabpanel" aria-labelledby="teams-tab">
+    {{ video_grid(
+      videos=videos_by_category.teams,
+      category_name="Teams Videos",
+      empty_message="No Teams videos yet",
+      empty_subtext="Videos coming soon. Media coordinators can upload Teams-related videos.",
+      action_url=url_for('media.upload'),
+      action_text="Upload Video",
+      cta_permission="media:upload"
+    ) }}
+    {% if guides_by_category.teams %}
+    <h4 class="mt-6 mb-3 fw-semibold text-lg">Teams Guides</h4>
+    <div class="guides-grid">
+      {% for guide in guides_by_category.teams %}
+      <article class="card guide-card h-100">
+        <div class="card-body d-flex flex-column p-5">
+          <h3 class="card-title text-lg fw-semibold mb-3">{{ guide.title }}</h3>
+          <p class="card-text text-sm text-secondary flex-grow-1" style="line-height: 1.6;">{{ guide.content_md[:180] }}{% if guide.content_md|length > 180 %}...{% endif %}</p>
+          <div class="d-flex gap-2 flex-wrap mt-auto pt-3 border-top">
+            {% if guide.video_url %}
+            <a href="{{ guide.video_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary" aria-label="Watch video guide: {{ guide.title }}">
+              <svg class="icon" aria-hidden="true"><use xlink:href="#icon-play-circle"></use></svg>Watch Video
+            </a>
+            {% endif %}
+            <a href="{{ url_for('knowledge.guide_detail', slug=guide.slug) }}" class="btn btn-sm btn-primary" aria-label="Read guide: {{ guide.title }}">
+              <svg class="icon" aria-hidden="true"><use xlink:href="#icon-book"></use></svg>Read Guide
+            </a>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state mt-6">
+      <div class="empty-state-icon" aria-hidden="true"><svg class="icon" style="width: 48px; height: 48px; color: var(--color-text-tertiary);"><use xlink:href="#icon-people"></use></svg></div>
+      <p class="text-secondary">No Teams guides published yet.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Windows -->
+  <div class="tab-panel" id="windows-panel" role="tabpanel" aria-labelledby="windows-tab">
+    {{ video_grid(
+      videos=videos_by_category.windows,
+      category_name="Windows Videos",
+      empty_message="No Windows videos yet",
+      empty_subtext="Videos coming soon. Media coordinators can upload Windows accessibility videos.",
+      action_url=url_for('media.upload'),
+      action_text="Upload Video",
+      cta_permission="media:upload"
+    ) }}
+    {% if guides_by_category.windows %}
+    <h4 class="mt-6 mb-3 fw-semibold text-lg">Windows Guides</h4>
+    <div class="guides-grid">
+      {% for guide in guides_by_category.windows %}
+      <article class="card guide-card h-100">
+        <div class="card-body d-flex flex-column p-5">
+          <h3 class="card-title text-lg fw-semibold mb-3">{{ guide.title }}</h3>
+          <p class="card-text text-sm text-secondary flex-grow-1" style="line-height: 1.6;">{{ guide.content_md[:180] }}{% if guide.content_md|length > 180 %}...{% endif %}</p>
+          <div class="d-flex gap-2 flex-wrap mt-auto pt-3 border-top">
+            {% if guide.video_url %}
+            <a href="{{ guide.video_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary" aria-label="Watch video guide: {{ guide.title }}">
+              <svg class="icon" aria-hidden="true"><use xlink:href="#icon-play-circle"></use></svg>Watch Video
+            </a>
+            {% endif %}
+            <a href="{{ url_for('knowledge.guide_detail', slug=guide.slug) }}" class="btn btn-sm btn-primary" aria-label="Read guide: {{ guide.title }}">
+              <svg class="icon" aria-hidden="true"><use xlink:href="#icon-book"></use></svg>Read Guide
+            </a>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state mt-6">
+      <div class="empty-state-icon" aria-hidden="true"><svg class="icon" style="width: 48px; height: 48px; color: var(--color-text-tertiary);"><use xlink:href="#icon-window"></use></svg></div>
+      <p class="text-secondary">No Windows guides published yet.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Microsoft 365 -->
+  <div class="tab-panel" id="m365-panel" role="tabpanel" aria-labelledby="m365-tab">
+    {{ video_grid(
+      videos=videos_by_category.m365,
+      category_name="Microsoft 365 Videos",
+      empty_message="No Microsoft 365 videos yet",
+      empty_subtext="Videos coming soon. Media coordinators can upload M365 accessibility videos.",
+      action_url=url_for('media.upload'),
+      action_text="Upload Video",
+      cta_permission="media:upload"
+    ) }}
+    {% if guides_by_category.m365 %}
+    <h4 class="mt-6 mb-3 fw-semibold text-lg">Microsoft 365 Guides</h4>
+    <div class="guides-grid">
+      {% for guide in guides_by_category.m365 %}
+      <article class="card guide-card h-100">
+        <div class="card-body d-flex flex-column p-5">
+          <h3 class="card-title text-lg fw-semibold mb-3">{{ guide.title }}</h3>
+          <p class="card-text text-sm text-secondary flex-grow-1" style="line-height: 1.6;">{{ guide.content_md[:180] }}{% if guide.content_md|length > 180 %}...{% endif %}</p>
+          <div class="d-flex gap-2 flex-wrap mt-auto pt-3 border-top">
+            {% if guide.video_url %}
+            <a href="{{ guide.video_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary" aria-label="Watch video guide: {{ guide.title }}">
+              <svg class="icon" aria-hidden="true"><use xlink:href="#icon-play-circle"></use></svg>Watch Video
+            </a>
+            {% endif %}
+            <a href="{{ url_for('knowledge.guide_detail', slug=guide.slug) }}" class="btn btn-sm btn-primary" aria-label="Read guide: {{ guide.title }}">
+              <svg class="icon" aria-hidden="true"><use xlink:href="#icon-book"></use></svg>Read Guide
+            </a>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state mt-6">
+      <div class="empty-state-icon" aria-hidden="true"><svg class="icon" style="width: 48px; height: 48px; color: var(--color-text-tertiary);"><use xlink:href="#icon-window-stack"></use></svg></div>
+      <p class="text-secondary">No Microsoft 365 guides published yet.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Everyday Tools -->
+  <div class="tab-panel" id="everyday-panel" role="tabpanel" aria-labelledby="everyday-tab">
+    {{ video_grid(
+      videos=videos_by_category.everyday,
+      category_name="Everyday Tools Videos",
+      empty_message="No Everyday Tools videos yet",
+      empty_subtext="Videos coming soon. Media coordinators can upload everyday accessibility tool videos.",
+      action_url=url_for('media.upload'),
+      action_text="Upload Video",
+      cta_permission="media:upload"
+    ) }}
+    {% if guides_by_category.everyday %}
+    <h4 class="mt-6 mb-3 fw-semibold text-lg">Everyday Tools Guides</h4>
+    <div class="guides-grid">
+      {% for guide in guides_by_category.everyday %}
+      <article class="card guide-card h-100">
+        <div class="card-body d-flex flex-column p-5">
+          <h3 class="card-title text-lg fw-semibold mb-3">{{ guide.title }}</h3>
+          <p class="card-text text-sm text-secondary flex-grow-1" style="line-height: 1.6;">{{ guide.content_md[:180] }}{% if guide.content_md|length > 180 %}...{% endif %}</p>
+          <div class="d-flex gap-2 flex-wrap mt-auto pt-3 border-top">
+            {% if guide.video_url %}
+            <a href="{{ guide.video_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary" aria-label="Watch video guide: {{ guide.title }}">
+              <svg class="icon" aria-hidden="true"><use xlink:href="#icon-play-circle"></use></svg>Watch Video
+            </a>
+            {% endif %}
+            <a href="{{ url_for('knowledge.guide_detail', slug=guide.slug) }}" class="btn btn-sm btn-primary" aria-label="Read guide: {{ guide.title }}">
+              <svg class="icon" aria-hidden="true"><use xlink:href="#icon-book"></use></svg>Read Guide
+            </a>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state mt-6">
+      <div class="empty-state-icon" aria-hidden="true"><svg class="icon" style="width: 48px; height: 48px; color: var(--color-text-tertiary);"><use xlink:href="#icon-tools"></use></svg></div>
+      <p class="text-secondary">No Everyday Tools guides published yet.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Communication Phrases -->
+  <div class="tab-panel" id="phrases-panel" role="tabpanel" aria-labelledby="phrases-tab">
+    <div class="phrases-cta">
+      <h3>Meeting Help Phrases</h3>
+      <p>Quick-access communication phrases for meetings, chats, and emails. One click to copy.</p>
+      <a href="{{ url_for('knowledge.phrases') }}" class="btn btn-primary">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-chat-dots"></use></svg>View All Phrases
+      </a>
+    </div>
+  </div>
+
+  <!-- Admin Actions -->
+  {% if current_user.has_permission('content:manage') %}
+  <div class="admin-actions">
+    <a href="{{ url_for('knowledge.admin_guides') }}" class="btn btn-outline-secondary">
+      <svg class="icon" aria-hidden="true"><use xlink:href="#icon-collection"></use></svg>Manage Guides
+    </a>
+    <a href="{{ url_for('knowledge.admin_phrases') }}" class="btn btn-outline-secondary">
+      <svg class="icon" aria-hidden="true"><use xlink:href="#icon-chat-dots"></use></svg>Manage Phrases
+    </a>
+  </div>
+  {% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function() {
+    'use strict';
+
+    // Tab switching
+    const tabs = document.querySelectorAll('.category-tab');
+    const panels = document.querySelectorAll('.tab-panel');
+
+    function switchTab(targetTab) {
+      tabs.forEach(tab => {
+        const isActive = tab.dataset.tab === targetTab;
+        tab.classList.toggle('active', isActive);
+        tab.setAttribute('aria-selected', isActive);
+      });
+      panels.forEach(panel => {
+        const isActive = panel.id === targetTab + '-panel';
+        panel.classList.toggle('active', isActive);
+      });
+    }
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', function() {
+        switchTab(this.dataset.tab);
+      });
+      tab.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          switchTab(this.dataset.tab);
+        }
+      });
+    });
+
+    // Keyboard navigation for tabs
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('keydown', function(e) {
+        let newIndex = index;
+        if (e.key === 'ArrowRight') newIndex = (index + 1) % tabs.length;
+        else if (e.key === 'ArrowLeft') newIndex = (index - 1 + tabs.length) % tabs.length;
+        else if (e.key === 'Home') newIndex = 0;
+        else if (e.key === 'End') newIndex = tabs.length - 1;
+        else return;
+        e.preventDefault();
+        tabs[newIndex].focus();
+        switchTab(tabs[newIndex].dataset.tab);
+      });
+    });
+  })();
+</script>
+{% endblock %}

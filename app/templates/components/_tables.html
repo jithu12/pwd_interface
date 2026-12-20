@@ -1,0 +1,53 @@
+{# Table and list components #}
+{% macro table(headers, rows, empty_message="No data", caption=None, sortable=false, **attrs) -%}
+  <div class="table-container">
+    <table {% for key, value in attrs.items() %} {{ key }}="{{ value }}"{% endfor %}>
+      {% if caption %}<caption>{{ caption }}</caption>{% endif %}
+      <thead>
+        <tr>
+          {% for header in headers %}
+            <th {% if sortable %}scope="col" data-sort="{{ header.key }}"{% else %}scope="col"{% endif %}>
+              {{ header.label }}
+            </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% if rows %}
+          {% for row in rows %}
+            <tr>
+              {% for header in headers %}
+                <td>{{ row.get(header.key, '') }}</td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr><td colspan="{{ headers|length }}" style="text-align:center;padding:var(--space-6);color:var(--color-text-muted);">{{ empty_message }}</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+{%- endmacro %}
+
+{% macro item(title, meta=None, badge=None, actions=None, **attrs) -%}
+  <div class="item" {% for key, value in attrs.items() %} {{ key }}="{{ value }}"{% endfor %}>
+    <div class="item-header">
+      <div>
+        <div class="item-title">{{ title }}</div>
+        {% if meta %}<div class="item-meta">{{ meta }}</div>{% endif %}
+      </div>
+      {% if badge %}{{ badge | safe }}{% endif %}
+    </div>
+    {% if actions %}<div class="item-actions">{{ actions | safe }}</div>{% endif %}
+    {{ caller() if caller else '' }}
+  </div>
+{%- endmacro %}
+
+{% macro empty_state(icon, title, description, action=None, **attrs) -%}
+  <div class="empty-state" {% for key, value in attrs.items() %} {{ key }}="{{ value }}"{% endfor %}>
+    <div class="empty-state-icon" aria-hidden="true">{{ icon }}</div>
+    <div class="empty-state-title">{{ title }}</div>
+    {% if description %}<p class="empty-state-desc">{{ description }}</p>{% endif %}
+    {% if action %}{{ action | safe }}{% endif %}
+  </div>
+{%- endmacro %}

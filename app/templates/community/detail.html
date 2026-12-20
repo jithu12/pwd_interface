@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import avatar, breadcrumb with context %}
+
+{% block title %}{{ post.title }} — Community{% endblock %}
+
+{% block extra_css %}
+<style>
+  .article-wrap { max-width: 860px; margin: 0 auto; }
+  .article-card {
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-2xl);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+  .article-cover {
+    width: 100%;
+    max-height: 460px;
+    object-fit: cover;
+    display: block;
+    background: var(--color-slate-900);
+  }
+  .article-inner { padding: var(--space-8); }
+  .article-title {
+    font-size: clamp(1.75rem, 3vw, 2.35rem);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    margin: var(--space-3) 0 var(--space-4);
+  }
+  .article-summary {
+    font-size: var(--font-size-lg);
+    color: var(--color-text-secondary);
+    line-height: 1.6;
+    margin: 0 0 var(--space-5);
+    max-width: 65ch;
+  }
+  .article-meta-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    padding: var(--space-4) 0;
+    margin-bottom: var(--space-6);
+    border-top: 1px solid var(--color-border-light);
+    border-bottom: 1px solid var(--color-border-light);
+  }
+  .like-btn-lg {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    background: var(--color-white);
+    border: 1px solid var(--color-border-medium);
+    border-radius: var(--radius-full);
+    padding: var(--space-2) var(--space-4);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+  }
+  .like-btn-lg:hover, .like-btn-lg.liked {
+    border-color: var(--color-danger-border);
+    color: var(--color-danger);
+    background: var(--color-danger-50);
+  }
+  .like-btn-lg svg { width: 16px; height: 16px; }
+  .related-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin-top: var(--space-4);
+  }
+  .related-card {
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+  }
+  .related-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--color-brand-200); text-decoration: none; }
+  .related-card img { width: 100%; aspect-ratio: 16/10; object-fit: cover; display: block; }
+  .related-card-body { padding: var(--space-4); }
+  .related-card-title { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-primary); margin: var(--space-2) 0 0; line-height: 1.35; }
+  @media (max-width: 768px) {
+    .article-inner { padding: var(--space-5); }
+    .related-grid { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="article-wrap">
+  <div class="d-flex justify-between align-center flex-wrap gap-3 mb-4">
+    {{ breadcrumb([
+      {'label': 'Home', 'url': url_for('employee.home')},
+      {'label': 'Community Feed', 'url': url_for('community.index')},
+      {'label': post.title[:40] ~ ('...' if post.title|length > 40 else '')}
+    ]) }}
+
+    {% if can_manage %}
+    <div class="btn-group btn-group-sm">
+      <a href="{{ url_for('community.edit', post_id=post.id) }}" class="btn btn-sm btn-outline-secondary">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-pencil"></use></svg>
+        <span>Edit</span>
+      </a>
+      <form method="post" action="{{ url_for('community.delete', post_id=post.id) }}" class="d-inline" onsubmit="return confirm('Delete this post permanently?')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-sm btn-outline-danger">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-trash"></use></svg>
+          <span>Delete</span>
+        </button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+
+  <article class="article-card">
+    {% if post.image_filename %}
+    <img src="{{ url_for('community.serve_image', post_id=post.id) }}" alt="{{ post.title }}" class="article-cover">
+    {% endif %}
+
+    <div class="article-inner">
+      <div class="d-flex align-center gap-2 flex-wrap">
+        <span class="badge badge-brand">{{ post.category_label }}</span>
+        {% if post.is_pinned %}
+        <span class="badge badge-neutral"><svg class="icon" style="width: 12px; height: 12px;" aria-hidden="true"><use xlink:href="#icon-pin"></use></svg>Pinned</span>
+        {% endif %}
+        {% if not post.is_published %}
+        <span class="badge badge-warning">Draft</span>
+        {% endif %}
+        <span class="text-xs text-tertiary">{{ post.read_time_minutes }} min read</span>
+      </div>
+
+      <h1 class="article-title">{{ post.title }}</h1>
+
+      {% if post.summary %}
+      <p class="article-summary">{{ post.summary }}</p>
+      {% endif %}
+
+      <div class="article-meta-bar">
+        <div class="d-flex align-center gap-3">
+          {{ avatar(post.author, size='md') }}
+          <div>
+            <div class="fw-semibold text-sm">{{ post.author.display_name }}</div>
+            <div class="text-xs text-tertiary">
+              Published {{ post.created_at.strftime('%B %d, %Y') }}
+              {% if post.author.job_title %} &middot; {{ post.author.job_title }}{% endif %}
+            </div>
+          </div>
+        </div>
+
+        <form method="post" action="{{ url_for('community.toggle_like', post_id=post.id) }}" id="detailLikeForm">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {% set liked = post.is_liked_by(current_user.id) %}
+          <button type="submit" class="like-btn-lg {% if liked %}liked{% endif %}" aria-pressed="{{ 'true' if liked else 'false' }}">
+            <svg class="icon" aria-hidden="true"><use xlink:href="#icon-{{ 'heart-fill' if liked else 'heart' }}"></use></svg>
+            <span id="detailLikeLabel">{{ 'Liked' if liked else 'Like' }}</span>
+            <span>&middot;</span>
+            <span id="detailLikeCount">{{ post.like_count }}</span>
+          </button>
+        </form>
+      </div>
+
+      <div class="guide-content">
+        {{ post.content_md | markdown }}
+      </div>
+    </div>
+  </article>
+
+  <div class="mt-6">
+    <a href="{{ url_for('community.index') }}" class="btn btn-outline-secondary">
+      <svg class="icon" aria-hidden="true"><use xlink:href="#icon-arrow-left"></use></svg>
+      <span>Back to Community Feed</span>
+    </a>
+  </div>
+
+  {% if related_posts %}
+  <section class="mt-6 pt-4 border-top">
+    <h2 class="text-lg fw-bold mb-2">More from the Community</h2>
+    <div class="related-grid">
+      {% for item in related_posts %}
+      <a href="{{ url_for('community.detail', slug=item.slug) }}" class="related-card">
+        {% if item.image_filename %}
+        <img src="{{ url_for('community.serve_image', post_id=item.id) }}" alt="{{ item.title }}" loading="lazy">
+        {% endif %}
+        <div class="related-card-body">
+          <span class="badge badge-neutral">{{ item.category_label }}</span>
+          <div class="related-card-title">{{ item.title }}</div>
+          <div class="text-xs text-tertiary mt-2">{{ item.created_at.strftime('%b %d, %Y') }}</div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function() {
+    'use strict';
+    const form = document.getElementById('detailLikeForm');
+    if (!form) return;
+    form.addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const btn = form.querySelector('.like-btn-lg');
+      const label = document.getElementById('detailLikeLabel');
+      const count = document.getElementById('detailLikeCount');
+      const useEl = form.querySelector('use');
+      try {
+        const res = await fetch(form.action, {
+          method: 'POST',
+          headers: { 'X-Requested-With': 'fetch', 'Accept': 'application/json' },
+          body: new FormData(form)
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        btn.classList.toggle('liked', data.liked);
+        btn.setAttribute('aria-pressed', data.liked.toString());
+        if (label) label.textContent = data.liked ? 'Liked' : 'Like';
+        if (count) count.textContent = data.count;
+        if (useEl) useEl.setAttribute('xlink:href', data.liked ? '#icon-heart-fill' : '#icon-heart');
+      } catch (err) {
+        form.submit();
+      }
+    });
+  })();
+</script>
+{% endblock %}

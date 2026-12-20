@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import breadcrumb with context %}
+
+{% block title %}{{ guide.title }} — Accessibility Toolkit{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 1200px; margin: 0 auto;">
+  <!-- Breadcrumb -->
+  {{ breadcrumb([
+    {'label': 'Accessibility Toolkit', 'url': url_for('knowledge.index')},
+    {'label': guide.category.title(), 'url': url_for('knowledge.index') + '#' + guide.category + '-tab'},
+    {'label': guide.title}
+  ]) }}
+
+  <div class="grid grid-main-sidebar">
+    <!-- Main Content -->
+    <div>
+      <article class="card h-100 border-medium rounded-xl overflow-hidden">
+        <div class="card-body p-7">
+          <header class="mb-6">
+            <h1 class="text-3xl fw-bold mb-4" style="line-height: 1.3;">{{ guide.title }}</h1>
+            <div class="d-flex flex-wrap gap-2 align-items-center mt-3">
+              <span class="badge bg-brand-100 text-brand-dark text-xs fw-semibold px-3 py-1 rounded-full text-capitalize">{{ guide.category.title() }}</span>
+              <span class="text-xs text-tertiary">Last updated: {{ guide.updated_at.strftime('%B %d, %Y') if guide.updated_at else guide.created_at.strftime('%B %d, %Y') }}</span>
+              {% if guide.owner %}
+              <span class="text-xs text-tertiary">By <strong class="text-secondary">{{ guide.owner.display_name }}</strong></span>
+              {% endif %}
+            </div>
+          </header>
+
+          <div class="guide-content">
+            {{ guide.content_md | markdown }}
+          </div>
+
+          {% if guide.video_url %}
+          <div class="video-container" role="region" aria-label="Video guide: {{ guide.title }}" style="position: relative; width: 100%; aspect-ratio: 16/9; border-radius: var(--radius-lg); overflow: hidden; background: var(--color-neutral-900); margin-top: var(--space-6);">
+            {% if guide.video_url.endswith('.mp4') or 'dummy' in guide.video_url or 'video/dummy' in guide.video_url %}
+            <video controls title="{{ guide.title }}" preload="metadata" style="width: 100%; height: 100%; border: none;">
+              <source src="{{ guide.video_url }}" type="video/mp4">
+              Your browser does not support the video tag.
+            </video>
+            {% else %}
+            <iframe src="{{ guide.video_url }}" frameborder="0" allowfullscreen title="{{ guide.title }}" style="width: 100%; height: 100%; border: none;"></iframe>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+      </article>
+    </div>
+
+    <!-- Sidebar -->
+    <div>
+      <!-- Related Guides -->
+      <div class="card border-medium rounded-xl overflow-hidden mb-5">
+        <div class="card-header bg-neutral-50 border-bottom border-light p-4 p-sm-5">
+          <h2 class="text-md fw-semibold mb-0 d-flex align-items-center gap-2">
+            <svg class="icon" aria-hidden="true" style="color: var(--color-brand); font-size: 1.1rem;"><use xlink:href="#icon-bookmark"></use></svg>More in {{ guide.category.title() }}
+          </h2>
+        </div>
+        <div class="card-body p-4 p-sm-5">
+          {% set related = guides_by_category[guide.category] if guides_by_category else [] %}
+          {% if related %}
+          {% for g in related %}
+          {% if g.id != guide.id %}
+          <div class="py-2 border-bottom border-light last:border-0 transition-colors">
+            <a href="{{ url_for('knowledge.guide_detail', slug=g.slug) }}" class="text-primary text-sm d-flex align-items-center gap-2 text-decoration-none" aria-label="Read guide: {{ g.title }}">
+              <svg class="icon" aria-hidden="true" style="color: var(--color-text-tertiary); font-size: 0.8rem;"><use xlink:href="#icon-chevron-right"></use></svg>{{ g.title }}
+            </a>
+          </div>
+          {% endif %}
+          {% endfor %}
+          {% else %}
+          <p class="text-sm text-tertiary m-0">No other guides in this category.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Quick Links -->
+      <div class="card border-medium rounded-xl overflow-hidden">
+        <div class="card-header bg-neutral-50 border-bottom border-light p-4 p-sm-5">
+          <h2 class="text-md fw-semibold mb-0 d-flex align-items-center gap-2">
+            <svg class="icon" aria-hidden="true" style="color: var(--color-brand); font-size: 1.1rem;"><use xlink:href="#icon-link-45deg"></use></svg>Quick Links
+          </h2>
+        </div>
+        <div class="card-body p-4 p-sm-5">
+          <div class="d-grid gap-2">
+            <a href="{{ url_for('knowledge.index') }}" class="btn btn-outline-secondary d-flex justify-content-start p-3 p-sm-4 text-sm">
+              <svg class="icon" aria-hidden="true" style="font-size: 1.1rem;"><use xlink:href="#icon-arrow-left"></use></svg>Back to Toolkit
+            </a>
+            <a href="{{ url_for('knowledge.phrases') }}" class="btn btn-outline-primary d-flex justify-content-start p-3 p-sm-4 text-sm">
+              <svg class="icon" aria-hidden="true" style="font-size: 1.1rem;"><use xlink:href="#icon-chat-dots"></use></svg>Communication Phrases
+            </a>
+            <a href="{{ url_for('knowledge.search') }}" class="btn btn-outline-secondary d-flex justify-content-start p-3 p-sm-4 text-sm">
+              <svg class="icon" aria-hidden="true" style="font-size: 1.1rem;"><use xlink:href="#icon-search"></use></svg>Search All Guides
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

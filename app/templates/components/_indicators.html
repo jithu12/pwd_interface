@@ -1,0 +1,47 @@
+{# Badge, pill, stepper, timeline components #}
+{% macro badge(label, variant="neutral", icon=None, **attrs) -%}
+  <span class="badge badge-{{ variant }}" {% for key, value in attrs.items() %} {{ key }}="{{ value }}"{% endfor %}>
+    {% if icon %}<span aria-hidden="true">{{ icon }}</span>{% endif %}
+    {{ label }}
+  </span>
+{%- endmacro %}
+
+{% macro pill(label, **attrs) -%}
+  <span class="pill" {% for key, value in attrs.items() %} {{ key }}="{{ value }}"{% endfor %}>{{ label }}</span>
+{%- endmacro %}
+
+{% macro stepper(steps, current_index=0, **attrs) -%}
+  <ol class="stepper" {% for key, value in attrs.items() %} {{ key }}="{{ value }}"{% endfor %}>
+    {% for step in steps %}
+      {% set idx = loop.index0 %}
+      <li class="{% if idx < current_index %}done{% elif idx == current_index %}current{% else %}pending{% endif %}">
+        {% if idx < current_index %}✓ {% endif %}
+        {{ step }}
+      </li>
+    {% endfor %}
+  </ol>
+{%- endmacro %}
+
+{% macro timeline(items, **attrs) -%}
+  <div class="timeline" {% for key, value in attrs.items() %} {{ key }}="{{ value }}"{% endfor %}>
+    {% for item in items %}
+      <div class="timeline-item {% if item.done %}done{% elif item.current %}current{% endif %}">
+        <div class="timeline-time">{{ item.time }}</div>
+        <div class="timeline-title">{{ item.title }}</div>
+        {% if item.desc %}<div class="timeline-desc">{{ item.desc }}</div>{% endif %}
+      </div>
+    {% endfor %}
+  </div>
+{%- endmacro %}
+
+{% macro progress(percent, label=None, show_label=true, **attrs) -%}
+  <div class="progress" {% for key, value in attrs.items() %} {{ key }}="{{ value }}"{% endfor %} role="progressbar" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100">
+    <div class="progress-bar" style="width: {{ percent }}%"></div>
+  </div>
+  {% if show_label and label %}
+  <div class="progress-labels">
+    <span>{{ label }}</span>
+    <span>{{ percent }}%</span>
+  </div>
+  {% endif %}
+{%- endmacro %}

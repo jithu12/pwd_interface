@@ -1,0 +1,9 @@
+{% extends "errors/error.html" %}
+{% block error_code_title %}504{% endblock %}
+{% block error_name_title %}Gateway Timeout{% endblock %}
+{% block error_code %}504{% endblock %}
+{% block error_heading %}Gateway Timeout{% endblock %}
+{% block error_message %}An upstream service did not respond in time. Please try again in a moment.{% endblock %}
+{% block error_icon %}clock{% endblock %}
+{% block error_tone %}danger{% endblock %}
+{% block error_retry_action %}<button type="button" class="btn btn-outline-primary btn-md" onclick="window.location.reload()"><svg class="icon" aria-hidden="true"><use xlink:href="#icon-arrow-clockwise"></use></svg><span>Try Again</span></button>{% endblock %}

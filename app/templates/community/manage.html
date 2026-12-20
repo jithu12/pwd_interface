@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import action_button, breadcrumb, empty_state with context %}
+
+{% block title %}Manage Blog Posts — Community{% endblock %}
+
+{% block content %}
+<div class="page-container">
+  <div class="page-header">
+    <div class="page-header-content">
+      {{ breadcrumb([
+        {'label': 'Community Feed', 'url': url_for('community.index')},
+        {'label': 'Manage Posts'}
+      ]) }}
+      <h1 class="page-title">Manage Blog Posts</h1>
+      <p class="page-subtitle">Create, edit, pin, and publish posts for the employee community feed.</p>
+    </div>
+    <div class="page-header-actions">
+      {{ action_button(url_for('community.index'), 'View Feed', variant='outline-secondary', icon='newspaper') }}
+      {{ action_button(url_for('community.create'), 'New Post', variant='primary', icon='plus-lg') }}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-body p-0">
+      {% if posts %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th style="width: 84px;">Cover</th>
+              <th>Title</th>
+              <th>Category</th>
+              <th>Status</th>
+              <th>Author</th>
+              <th>Likes</th>
+              <th>Created</th>
+              <th class="text-end" style="width: 140px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for post in posts %}
+            <tr>
+              <td>
+                {% if post.image_filename %}
+                <img src="{{ url_for('community.serve_image', post_id=post.id) }}" alt="" style="width: 64px; height: 40px; object-fit: cover; border-radius: var(--radius-md); display: block;">
+                {% else %}
+                <div style="width: 64px; height: 40px; border-radius: var(--radius-md); background: var(--color-neutral-100); display: grid; place-items: center; color: var(--color-text-muted);">
+                  <svg class="icon" aria-hidden="true"><use xlink:href="#icon-image"></use></svg>
+                </div>
+                {% endif %}
+              </td>
+              <td>
+                <a href="{{ url_for('community.detail', slug=post.slug) }}" class="fw-semibold">{{ post.title }}</a>
+                {% if post.is_pinned %}
+                <span class="badge badge-brand ms-2">Pinned</span>
+                {% endif %}
+              </td>
+              <td><span class="badge badge-neutral">{{ post.category_label }}</span></td>
+              <td>
+                {% if post.is_published %}
+                <span class="badge badge-success">Published</span>
+                {% else %}
+                <span class="badge badge-warning">Draft</span>
+                {% endif %}
+              </td>
+              <td>{{ post.author.display_name }}</td>
+              <td>{{ post.like_count }}</td>
+              <td class="text-muted small text-nowrap">{{ post.created_at.strftime('%b %d, %Y') }}</td>
+              <td class="text-end">
+                <div class="btn-group btn-group-sm">
+                  <a href="{{ url_for('community.detail', slug=post.slug) }}" class="btn btn-sm btn-icon btn-outline-primary" title="View" aria-label="View {{ post.title }}">
+                    <svg class="icon" aria-hidden="true"><use xlink:href="#icon-eye"></use></svg>
+                  </a>
+                  <a href="{{ url_for('community.edit', post_id=post.id) }}" class="btn btn-sm btn-icon btn-outline-secondary" title="Edit" aria-label="Edit {{ post.title }}">
+                    <svg class="icon" aria-hidden="true"><use xlink:href="#icon-pencil"></use></svg>
+                  </a>
+                  <form method="post" action="{{ url_for('community.delete', post_id=post.id) }}" class="d-inline" onsubmit="return confirm('Delete this post permanently?')">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-icon btn-outline-danger" title="Delete" aria-label="Delete {{ post.title }}">
+                      <svg class="icon" aria-hidden="true"><use xlink:href="#icon-trash"></use></svg>
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="card-body">
+        {{ empty_state('newspaper', 'No blog posts yet', 'Create your first post with a cover image to kick off the employee community feed.', url_for('community.create'), 'Create First Post', 'large') }}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

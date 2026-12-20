@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import empty_state, action_button with context %}
+
+{% block title %}Manage Phrases{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 1200px; margin: 0 auto; padding: var(--space-6) var(--space-8);">
+  <div class="page-header">
+    <div class="page-header-content">
+      <h1 class="page-title">Manage Phrase Templates</h1>
+    </div>
+    <div class="page-header-actions">
+      {{ action_button(url_for('knowledge.admin_create_phrase'), 'New Phrase', variant='primary', icon='plus-lg') }}
+    </div>
+  </div>
+
+  {% if phrases %}
+  <div class="card border-medium rounded-xl overflow-hidden">
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>Phrase</th>
+            <th>Shared</th>
+            <th>Author</th>
+            <th>Created</th>
+            <th class="text-end" style="width: 140px;"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for phrase in phrases %}
+          <tr>
+            <td><span class="badge bg-neutral-100 text-secondary text-xs fw-medium px-2 py-1 rounded-full text-capitalize">{{ phrase.category.replace('_', ' ').title() }}</span></td>
+            <td>{{ phrase.phrase_text }}</td>
+            <td>
+              {% if phrase.is_shared %}
+              <span class="badge bg-success-100 text-success text-xs fw-medium px-2 py-1 rounded-full text-capitalize">Shared</span>
+              {% else %}
+              <span class="badge bg-neutral-100 text-secondary text-xs fw-medium px-2 py-1 rounded-full text-capitalize">Private</span>
+              {% endif %}
+            </td>
+            <td>{{ phrase.created_by.display_name if phrase.created_by else '—' }}</td>
+            <td>{{ phrase.created_at.strftime('%Y-%m-%d') }}</td>
+            <td class="text-end">
+              <div class="d-flex gap-1 justify-content-end">
+                <a href="{{ url_for('knowledge.admin_edit_phrase', phrase_id=phrase.id) }}" class="btn btn-sm btn-outline-secondary" aria-label="Edit phrase">Edit</a>
+                <form method="post" action="{{ url_for('knowledge.admin_delete_phrase', phrase_id=phrase.id) }}" style="display: inline;" onsubmit="return confirm('Delete this phrase? This action cannot be undone.')">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Delete phrase">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <div class="card border-medium rounded-xl overflow-hidden bg-neutral-0">
+    <div class="card-body text-center py-10 px-6">
+      {{ empty_state('chat-dots', 'No phrases yet', 'Create your first communication phrase template to get started.', url_for('knowledge.admin_create_phrase'), 'Create First Phrase', 'large') }}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

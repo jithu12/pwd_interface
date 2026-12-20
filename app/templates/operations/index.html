@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}Operations Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-bottom: var(--space-6);
+  }
+  .page-title { font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); margin: 0; }
+
+  .queue-card {
+    border: 1px solid var(--color-border-medium);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    margin-bottom: var(--space-5);
+  }
+  .queue-card .card-header {
+    background: var(--color-neutral-50);
+    border-bottom: 1px solid var(--color-border-light);
+    padding: var(--space-4) var(--space-5);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .queue-card .card-header h2 { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); margin: 0; display: flex; align-items: center; gap: var(--space-2); }
+  .queue-card .card-header i { color: var(--color-brand); font-size: 1.1rem; }
+  .queue-card .card-body { padding: var(--space-5); }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--space-4);
+  }
+  .stat-item { text-align: center; }
+  .stat-value { font-size: var(--font-size-3xl); font-weight: var(--font-weight-bold); line-height: 1.2; margin-bottom: var(--space-2); }
+  .stat-label { font-size: var(--font-size-sm); color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; font-weight: var(--font-weight-medium); }
+  .stat-primary { color: var(--color-brand); }
+  .stat-info { color: var(--color-info); }
+  .stat-success { color: var(--color-success); }
+  .stat-warning { color: var(--color-warning); }
+  .stat-danger { color: var(--color-danger); }
+
+  .action-group { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .btn { padding: var(--space-2) var(--space-4); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+  .btn i { font-size: 1.1rem; }
+  .btn-primary { background: var(--color-brand); border-color: var(--color-brand); color: var(--color-neutral-0); }
+  .btn-primary:hover { background: var(--color-brand-dark); border-color: var(--color-brand-dark); }
+  .btn-primary:focus { box-shadow: 0 0 0 3px var(--color-brand-100); }
+  .btn-outline-primary { background: var(--color-neutral-0); border-color: var(--color-brand); color: var(--color-brand); }
+  .btn-outline-primary:hover { background: var(--color-brand); color: var(--color-neutral-0); }
+  .btn-outline-primary:focus { box-shadow: 0 0 0 3px var(--color-brand-100); }
+  .btn-outline-secondary { background: var(--color-neutral-0); border-color: var(--color-border-medium); color: var(--color-text-secondary); }
+  .btn-outline-secondary:hover { border-color: var(--color-brand); color: var(--color-brand); background: var(--color-brand-50); }
+  .btn-outline-secondary:focus { box-shadow: 0 0 0 3px var(--color-brand-100); }
+  .btn-outline-danger { background: var(--color-neutral-0); border-color: var(--color-danger); color: var(--color-danger); }
+  .btn-outline-danger:hover { background: var(--color-danger); color: var(--color-neutral-0); }
+  .btn-outline-danger:focus { box-shadow: 0 0 0 3px var(--color-danger-100); }
+  .btn-outline-info { background: var(--color-neutral-0); border-color: var(--color-info); color: var(--color-info); }
+  .btn-outline-info:hover { background: var(--color-info); color: var(--color-neutral-0); }
+  .btn-outline-info:focus { box-shadow: 0 0 0 3px var(--color-info-100); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 1000px; margin: 0 auto; padding: var(--space-6) var(--space-8);">
+  <div class="page-header">
+    <h1 class="page-title">Operations Dashboard</h1>
+  </div>
+
+  {% if current_user.has_permission('interpreter:coordinate') %}
+  <!-- Interpreter Queue Stats -->
+  <div class="queue-card">
+    <div class="card-header">
+      <h2><i class="bi bi-person-badge"></i>Interpreter Queue</h2>
+      <a href="{{ url_for('operations.interpreter_queue') }}" class="btn btn-primary" style="padding: var(--space-1) var(--space-3); font-size: var(--font-size-sm);">View Queue</a>
+    </div>
+    <div class="card-body">
+      <div class="stats-grid">
+        <div class="stat-item"><div class="stat-value stat-primary">{{ interpreter_stats.applied }}</div><div class="stat-label">Applied</div></div>
+        <div class="stat-item"><div class="stat-value stat-info">{{ interpreter_stats.submitted }}</div><div class="stat-label">Submitted</div></div>
+        <div class="stat-item"><div class="stat-value stat-success">{{ interpreter_stats.approved }}</div><div class="stat-label">Approved</div></div>
+        <div class="stat-item"><div class="stat-value stat-warning">{{ interpreter_stats.gate_pass_pending }}</div><div class="stat-label">Gate Pass Pending</div></div>
+        <div class="stat-item"><div class="stat-value stat-primary">{{ interpreter_stats.assigned }}</div><div class="stat-label">Assigned</div></div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if current_user.has_permission('accommodation:coordinate') %}
+  <!-- Accommodation Queue Stats -->
+  <div class="queue-card">
+    <div class="card-header">
+      <h2><i class="bi bi-tools"></i>Accommodation Queue</h2>
+      <a href="{{ url_for('operations.accommodation_queue') }}" class="btn btn-primary" style="padding: var(--space-1) var(--space-3); font-size: var(--font-size-sm);">View Queue</a>
+    </div>
+    <div class="card-body">
+      <div class="stats-grid">
+        <div class="stat-item"><div class="stat-value stat-info">{{ accommodation_stats.in_review }}</div><div class="stat-label">In Review</div></div>
+        <div class="stat-item"><div class="stat-value stat-warning">{{ accommodation_stats.needs_information }}</div><div class="stat-label">Needs Information</div></div>
+        <div class="stat-item"><div class="stat-value stat-success">{{ accommodation_stats.approved }}</div><div class="stat-label">Approved</div></div>
+        <div class="stat-item"><div class="stat-value stat-primary">{{ accommodation_stats.assigned }}</div><div class="stat-label">Assigned</div></div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if current_user.has_permission('issue:coordinate') %}
+  <!-- Issue Queue Stats -->
+  <div class="queue-card">
+    <div class="card-header">
+      <h2><i class="bi bi-bug"></i>Issue Queue</h2>
+      <a href="{{ url_for('operations.issue_queue') }}" class="btn btn-primary" style="padding: var(--space-1) var(--space-3); font-size: var(--font-size-sm);">View Queue</a>
+    </div>
+    <div class="card-body">
+      <div class="stats-grid">
+        <div class="stat-item"><div class="stat-value stat-primary">{{ issue_stats.reported }}</div><div class="stat-label">Reported</div></div>
+        <div class="stat-item"><div class="stat-value stat-info">{{ issue_stats.triaged }}</div><div class="stat-label">Triaged</div></div>
+        <div class="stat-item"><div class="stat-value stat-primary">{{ issue_stats.assigned }}</div><div class="stat-label">Assigned</div></div>
+        <div class="stat-item"><div class="stat-value stat-warning">{{ issue_stats.in_progress }}</div><div class="stat-label">In Progress</div></div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Quick Links -->
+  <div class="queue-card">
+    <div class="card-header">
+      <h2><i class="bi bi-link-45deg"></i>Quick Links</h2>
+    </div>
+    <div class="card-body">
+      <div class="action-group">
+        {% if current_user.has_permission('interpreter:coordinate') %}
+        <a href="{{ url_for('interpreter.index') }}" class="btn btn-outline-primary">
+          <i class="bi bi-person-badge me-1"></i>Interpreter Requests
+        </a>
+        {% endif %}
+        {% if current_user.has_permission('accommodation:coordinate') %}
+        <a href="{{ url_for('accommodation.index') }}" class="btn btn-outline-secondary">
+          <i class="bi bi-tools me-1"></i>Accommodation Requests
+        </a>
+        {% endif %}
+        {% if current_user.has_permission('issue:coordinate') %}
+        <a href="{{ url_for('issues.index') }}" class="btn btn-outline-danger">
+          <i class="bi bi-bug me-1"></i>Issue Reports
+        </a>
+        {% endif %}
+        {% if current_user.has_permission('analytics:view') %}
+        <a href="{{ url_for('analytics.index') }}" class="btn btn-outline-info">
+          <i class="bi bi-graph-up me-1"></i>Analytics
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

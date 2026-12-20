@@ -1,0 +1,9 @@
+{% extends "errors/error.html" %}
+{% block error_code_title %}503{% endblock %}
+{% block error_name_title %}Service Temporarily Unavailable{% endblock %}
+{% block error_code %}503{% endblock %}
+{% block error_heading %}Service Temporarily Unavailable{% endblock %}
+{% block error_message %}The Accessibility Hub is currently undergoing maintenance or experiencing high load. Please check back shortly.{% endblock %}
+{% block error_icon %}clock{% endblock %}
+{% block error_tone %}danger{% endblock %}
+{% block error_retry_action %}<button type="button" class="btn btn-outline-primary btn-md" onclick="window.location.reload()"><svg class="icon" aria-hidden="true"><use xlink:href="#icon-arrow-clockwise"></use></svg><span>Try Again</span></button>{% endblock %}

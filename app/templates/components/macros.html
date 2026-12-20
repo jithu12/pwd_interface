@@ -1,0 +1,427 @@
+{# ==========================================================================
+   Template Macros — Reusable UI components (Design System v2)
+   ========================================================================== #}
+
+{% macro badge(value, variant="default", extra_class="") %}
+  {% set variant_classes = {
+    'default': 'badge-default',
+    'neutral': 'badge-neutral',
+    'primary': 'badge-primary',
+    'secondary': 'badge-secondary',
+    'success': 'badge-success',
+    'warning': 'badge-warning',
+    'danger': 'badge-danger',
+    'info': 'badge-info',
+    'brand': 'badge-brand',
+    'dark': 'badge-secondary'
+  } %}
+  {% set resolved_variant = variant.get(value, variant.get(value|string|upper, variant.get(value|string|lower, 'default'))) if variant is mapping else variant %}
+  <span class="badge {{ variant_classes.get(resolved_variant, 'badge-default') }} {{ extra_class }}">{{ value }}</span>
+{% endmacro %}
+
+{% macro status_badge(status, type="request") %}
+  {% set s_key = (status|string)|lower %}
+  {% if type == "request" %}
+    {% set status_map = {
+      'applied': 'info',
+      'submitted': 'info',
+      'reported': 'info',
+      'in_review': 'warning',
+      'needs_information': 'warning',
+      'triaged': 'warning',
+      'reopened': 'warning',
+      'gate_pass_pending': 'warning',
+      'approved': 'success',
+      'assigned': 'success',
+      'in_progress': 'success',
+      'confirmed': 'success',
+      'resolved': 'success',
+      'verified': 'success',
+      'active': 'success',
+      'declined': 'danger',
+      'cancelled': 'danger',
+      'escalated': 'danger',
+      'inactive': 'secondary',
+      'completed': 'brand'
+    } %}
+    <span class="badge badge-{{ status_map.get(s_key, 'default') }}">{{ s_key.replace('_', ' ') }}</span>
+  {% elif type == "priority" %}
+    {% set priority_map = {
+      'urgent': 'danger',
+      'high': 'warning',
+      'medium': 'info',
+      'low': 'success'
+    } %}
+    <span class="badge badge-{{ priority_map.get(s_key, 'default') }}">{{ s_key.title() }}</span>
+  {% elif type == "impact" %}
+    {% set impact_map = {
+      'critical': 'danger',
+      'high': 'warning',
+      'medium': 'info',
+      'low': 'success'
+    } %}
+    <span class="badge badge-{{ impact_map.get(s_key, 'default') }}">{{ s_key.replace('_', ' ').title() }}</span>
+  {% endif %}
+{% endmacro %}
+
+{% macro render_stats_card(title, value, icon, variant="primary", trend=None, trend_label=None) %}
+{% set icon_id = icon[3:] if icon and icon.startswith('bi-') else (icon or 'info-circle') %}
+<div class="card stats-card h-100">
+  <div class="d-flex justify-between align-start gap-3">
+    <div style="min-width: 0;">
+      <div class="stats-label">{{ title }}</div>
+      <div class="stats-value">{{ value }}</div>
+      {% if trend is not none %}
+      <div class="stats-trend text-tertiary mt-2">
+        <span>{{ trend_label if trend_label else (trend ~ '% vs last period') }}</span>
+      </div>
+      {% endif %}
+    </div>
+    <div class="stats-icon bg-{{ variant }}-subtle text-{{ variant }}">
+      <svg class="icon" style="width: 22px; height: 22px;" aria-hidden="true"><use xlink:href="#icon-{{ icon_id }}"></use></svg>
+    </div>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro stats_card(title, value, icon="info-circle", variant="primary", trend=None, trend_label=None) %}
+  {{ render_stats_card(title, value, icon, variant, trend, trend_label) }}
+{% endmacro %}
+
+{% macro render_pagination(pagination, endpoint, args={}) %}
+<nav aria-label="Pagination" class="pagination-nav">
+  <ul class="pagination">
+    {% if pagination.has_prev %}
+    <li class="page-item">
+      <a class="page-link" href="{{ url_for(endpoint, page=pagination.prev_num, **args) }}" aria-label="Previous">&laquo;</a>
+    </li>
+    {% else %}
+    <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
+    {% endif %}
+
+    {% for page_num in pagination.iter_pages(left_edge=2, right_edge=2, left_current=2, right_current=2) %}
+      {% if page_num %}
+        {% if page_num == pagination.page %}
+        <li class="page-item active" aria-current="page">
+          <span class="page-link">{{ page_num }}</span>
+        </li>
+        {% else %}
+        <li class="page-item">
+          <a class="page-link" href="{{ url_for(endpoint, page=page_num, **args) }}">{{ page_num }}</a>
+        </li>
+        {% endif %}
+      {% else %}
+      <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+      {% endif %}
+    {% endfor %}
+
+    {% if pagination.has_next %}
+    <li class="page-item">
+      <a class="page-link" href="{{ url_for(endpoint, page=pagination.next_num, **args) }}" aria-label="Next">&raquo;</a>
+    </li>
+    {% else %}
+    <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endmacro %}
+
+{% macro render_table(headers, rows, actions=None, empty_message="No data available.", striped=true, hover=true) %}
+{% if rows %}
+<div class="table-container">
+  <table class="table {% if striped %}table-striped{% endif %} {% if hover %}table-hover{% endif %} mb-0 align-middle">
+    <thead>
+      <tr>
+        {% for header in headers %}
+        <th scope="col">{{ header }}</th>
+        {% endfor %}
+        {% if actions %}<th scope="col" class="text-end">Actions</th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        {% for cell in row %}
+        <td>{{ cell }}</td>
+        {% endfor %}
+        {% if actions %}
+        <td class="text-end">{{ actions(row) }}</td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty-state">
+  <div class="empty-state-icon" aria-hidden="true">
+    <svg class="icon" style="width: 48px; height: 48px;"><use xlink:href="#icon-inbox"></use></svg>
+  </div>
+  <p class="empty-state-desc mb-0">{{ empty_message }}</p>
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro render_filter_card(title, form=None, action_url=None, submit_text="Apply Filters", reset_text="Reset", show_reset=true) %}
+{# Support two calling conventions:
+    1. render_filter_card(title, form, action_url, ...) - WTForms form object
+    2. render_filter_card(config_dict) - dictionary with title, fields, actions
+#}
+{% if title is mapping %}
+    {% set config = title %}
+    {% set card_title = config.get('title', 'Filters') %}
+    {% set fields = config.get('fields', []) %}
+    {% set actions = config.get('actions', []) %}
+    {% set form_attrs = config.get('form_attrs', 'method="GET"') %}
+    <div class="card filter-card mb-5">
+      <div class="card-header d-flex justify-between align-center">
+        <h3 class="card-title mb-0">{{ card_title }}</h3>
+        <button type="button" class="btn btn-sm btn-link" data-toggle="collapse" data-target="#filterCollapse" aria-expanded="true" aria-label="Toggle filters">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-chevron-down"></use></svg>
+        </button>
+      </div>
+      <div class="collapse show" id="filterCollapse">
+        <div class="card-body">
+          <form {{ form_attrs|safe }} class="filter-form">
+            {% for field in fields %}
+            <div class="filter-group">
+              <label for="{{ field.name }}" class="form-label">{{ field.label }}</label>
+              {% if field.type == 'select' %}
+              <select name="{{ field.name }}" id="{{ field.name }}" class="form-select" {{ field.attrs|default('')|safe }}>
+                {% if field.empty_label is defined or true %}
+                <option value="">{{ field.empty_label or 'All' }}</option>
+                {% endif %}
+                {% for opt in field.options %}
+                  {% if opt is mapping %}
+                    {% set opt_val = opt.value %}
+                    {% set opt_lbl = opt.label %}
+                  {% elif opt is string %}
+                    {% set opt_val = opt %}
+                    {% set opt_lbl = opt %}
+                  {% else %}
+                    {% set opt_val = opt[field.option_value] if field.option_value is defined else opt.value %}
+                    {% set opt_lbl = opt[field.option_label] if field.option_label is defined else opt.label %}
+                  {% endif %}
+                  <option value="{{ opt_val }}" {% if (opt_val|string) == (field.value|string) and field.value is not none and field.value != '' %}selected{% endif %}>{{ opt_lbl }}</option>
+                {% endfor %}
+              </select>
+              {% elif field.type in ['search', 'text', 'date', 'email'] %}
+              <input type="{{ field.type }}" name="{{ field.name }}" id="{{ field.name }}" class="form-control" placeholder="{{ field.placeholder or '' }}" value="{{ field.value or '' }}" {{ field.attrs|default('')|safe }}>
+              {% else %}
+              <input type="text" name="{{ field.name }}" id="{{ field.name }}" class="form-control" value="{{ field.value or '' }}" {{ field.attrs|default('')|safe }}>
+              {% endif %}
+            </div>
+            {% endfor %}
+            <div class="filter-actions">
+              {% for action in actions %}
+              {% if action.type == 'submit' %}
+              <button type="submit" class="{{ action.class or 'btn btn-primary' }}">{{ action.label|safe }}</button>
+              {% elif action.type == 'link' %}
+              <a href="{{ action.url }}" class="{{ action.class or 'btn btn-outline-secondary' }}">{{ action.label|safe }}</a>
+              {% endif %}
+              {% endfor %}
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+{% else %}
+    <div class="card filter-card mb-5">
+      <div class="card-header d-flex justify-between align-center">
+        <h3 class="card-title mb-0">{{ title }}</h3>
+        <button type="button" class="btn btn-sm btn-link" data-toggle="collapse" data-target="#filterCollapse" aria-expanded="true" aria-label="Toggle filters">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-chevron-down"></use></svg>
+        </button>
+      </div>
+      <div class="collapse show" id="filterCollapse">
+        <div class="card-body">
+          <form method="GET" action="{{ action_url }}" class="filter-form">
+            {{ form.hidden_tag() }}
+            {% for field in form %}
+              {% if field.type != 'CSRFTokenField' and field.type != 'HiddenField' %}
+              <div class="filter-group">
+                <label for="{{ field.id }}" class="form-label">{{ field.label.text }}</label>
+                {{ field(class="form-select" if field.type == 'SelectField' else "form-control") }}
+                {% if field.errors %}
+                <div class="form-error">{% for error in field.errors %}{{ error }}{% endfor %}</div>
+                {% endif %}
+              </div>
+              {% endif %}
+            {% endfor %}
+            <div class="filter-actions">
+              <button type="submit" class="btn btn-primary">{{ submit_text }}</button>
+              {% if show_reset %}
+              <a href="{{ action_url }}" class="btn btn-outline-secondary">{{ reset_text }}</a>
+              {% endif %}
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+{% endif %}
+{% endmacro %}
+
+{% macro empty_state(icon, title, description, action_url=None, action_text=None, size="default") %}
+{% set icon_id = icon[3:] if icon and icon.startswith('bi-') else (icon or 'inbox') %}
+<div class="empty-state {% if size == 'large' %}empty-state-lg{% endif %}">
+  <div class="empty-state-icon" aria-hidden="true">
+    <svg class="icon" style="width: {{ '56px' if size == 'large' else '44px' }}; height: {{ '56px' if size == 'large' else '44px' }};"><use xlink:href="#icon-{{ icon_id }}"></use></svg>
+  </div>
+  <h3 class="empty-state-title">{{ title }}</h3>
+  <p class="empty-state-desc">{{ description|safe }}</p>
+  {% if action_url and action_text %}
+  <a href="{{ action_url }}" class="btn btn-primary">{{ action_text }}</a>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% macro avatar(user, size="md", show_name=false) %}
+{% set size_classes = {'xs': 'avatar-xs', 'sm': 'avatar-sm', 'md': 'avatar-md', 'lg': 'avatar-lg', 'xl': 'avatar-xl'} %}
+<div class="avatar {{ size_classes.get(size, 'avatar-md') }} {% if not user %}avatar-empty{% endif %}">
+  {% if user and user.avatar_url %}
+  <img src="{{ user.avatar_url }}" alt="{{ user.display_name }}" class="avatar-img">
+  {% elif user %}
+  <span class="avatar-initials">{{ user.display_name[:2].upper() }}</span>
+  {% else %}
+  <svg class="icon" style="width: 16px; height: 16px;" aria-hidden="true"><use xlink:href="#icon-person"></use></svg>
+  {% endif %}
+</div>
+{% if show_name and user %}
+<span class="ms-2">{{ user.display_name }}</span>
+{% endif %}
+{% endmacro %}
+
+{% macro action_button(url, text, variant="primary", size="md", icon=None, disabled=false, method="GET", form_id=None, confirm=None, title=None) %}
+{% set size_classes = {'xs': 'btn-xs', 'sm': 'btn-sm', 'md': '', 'lg': 'btn-lg'} %}
+{% set is_icon_only = not text %}
+{% set icon_id = icon[3:] if icon and icon.startswith('bi-') else icon %}
+{% if method == "GET" %}
+<a href="{{ url }}"
+   class="btn btn-{{ variant }} {{ size_classes.get(size, '') }} {% if is_icon_only %}btn-icon{% endif %} {% if disabled %}disabled{% endif %}"
+   {% if title %}title="{{ title }}" aria-label="{{ title }}"{% endif %}
+   {% if confirm %}onclick="return confirm('{{ confirm }}')"{% endif %}>
+  {% if icon_id %}<svg class="icon" aria-hidden="true"><use xlink:href="#icon-{{ icon_id }}"></use></svg>{% endif %}{% if text %}<span>{{ text }}</span>{% endif %}
+</a>
+{% else %}
+<form method="POST" action="{{ url }}" {% if form_id %}id="{{ form_id }}"{% endif %} style="display: inline;">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+  <button type="submit"
+          class="btn btn-{{ variant }} {{ size_classes.get(size, '') }} {% if is_icon_only %}btn-icon{% endif %}"
+          {% if disabled %}disabled{% endif %}
+          {% if title %}title="{{ title }}" aria-label="{{ title }}"{% endif %}
+          {% if confirm %}onclick="return confirm('{{ confirm }}')"{% endif %}>
+    {% if icon_id %}<svg class="icon" aria-hidden="true"><use xlink:href="#icon-{{ icon_id }}"></use></svg>{% endif %}{% if text %}<span>{{ text }}</span>{% endif %}
+  </button>
+</form>
+{% endif %}
+{% endmacro %}
+
+{% macro breadcrumb(items) %}
+<nav aria-label="Breadcrumb" class="breadcrumb-nav">
+  <ol class="breadcrumb mb-0">
+    {% for item in items %}
+    <li class="breadcrumb-item {% if loop.last %}active{% endif %}" {% if loop.last %}aria-current="page"{% endif %}>
+      {% if item.url and not loop.last %}
+      <a href="{{ item.url }}">{{ item.label }}</a>
+      {% else %}
+      {{ item.label }}
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</nav>
+{% endmacro %}
+
+{% macro video_grid(videos, category_name="Videos", empty_message="No videos available yet.", empty_subtext="Videos coming soon. Check back later!", show_category_badge=true, max_items=None, action_url=None, action_text="View All", cta_permission="media:upload") %}
+<div class="video-section mb-6">
+  <div class="video-section-header d-flex justify-between align-center mb-4">
+    <h3 class="video-section-title mb-0">{{ category_name }}</h3>
+    {% if action_url and current_user.has_permission(cta_permission) %}
+    <a href="{{ action_url }}" class="btn btn-sm btn-outline-primary">
+      <svg class="icon" aria-hidden="true"><use xlink:href="#icon-plus-lg"></use></svg>
+      <span>{{ action_text }}</span>
+    </a>
+    {% endif %}
+  </div>
+  {% if videos %}
+  <div class="video-grid">
+    {% for video in videos %}
+    <article class="video-card card h-100" style="padding: 0;">
+      <div class="video-thumbnail" style="position: relative; aspect-ratio: 16/9; background: var(--color-neutral-100); overflow: hidden; border-radius: var(--radius-xl) var(--radius-xl) 0 0;">
+        <a href="{{ url_for('media.detail', media_id=video.id) }}" class="d-block" style="width: 100%; height: 100%;">
+          <img src="{{ url_for('media.thumbnail', media_id=video.id) }}" alt="{{ video.title or video.original_filename }}" loading="lazy" style="width: 100%; height: 100%; object-fit: cover;">
+          <div class="play-overlay" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(15, 23, 42, 0.45); opacity: 0; transition: opacity var(--transition-fast);">
+            <svg class="icon" style="width: 44px; height: 44px; color: white;" aria-hidden="true"><use xlink:href="#icon-play-fill"></use></svg>
+          </div>
+        </a>
+        {% if show_category_badge %}
+        <span class="badge badge-secondary" style="position: absolute; top: var(--space-2); right: var(--space-2); font-size: 10px;">{{ video.category_display_name }}</span>
+        {% endif %}
+        {% if not video.is_published %}
+        <span class="badge badge-warning" style="position: absolute; top: var(--space-2); left: var(--space-2);">Unpublished</span>
+        {% endif %}
+      </div>
+      <div class="video-info card-body" style="padding: var(--space-4);">
+        <h4 class="video-title" style="font-weight: var(--font-weight-semibold); font-size: var(--font-size-sm); margin: 0 0 var(--space-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ video.title or video.original_filename }}</h4>
+        <div class="video-meta" style="display: flex; gap: var(--space-2); font-size: var(--font-size-xs); color: var(--color-text-tertiary); flex-wrap: wrap; margin-bottom: var(--space-2);">
+          <span>{{ video.formatted_size }}</span>
+          <span>&middot;</span>
+          <span>{{ video.formatted_duration }}</span>
+          {% if video.width and video.height %}
+          <span>&middot;</span>
+          <span>{{ video.width }}&times;{{ video.height }}</span>
+          {% endif %}
+        </div>
+        {% if video.description %}
+        <p class="video-description" style="font-size: var(--font-size-xs); color: var(--color-text-secondary); line-height: 1.5; margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">{{ video.description }}</p>
+        {% endif %}
+      </div>
+      <div class="video-actions" style="padding: var(--space-3) var(--space-4); border-top: 1px solid var(--color-border-light); display: flex; gap: var(--space-2); margin-top: auto;">
+        <a href="{{ url_for('media.detail', media_id=video.id) }}" class="btn btn-sm btn-outline-primary flex-grow-1">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-eye"></use></svg>
+          <span>Preview</span>
+        </a>
+        {% if current_user.has_permission('media:manage') or current_user.id == video.uploaded_by_id %}
+        <a href="{{ url_for('media.edit', media_id=video.id) }}" class="btn btn-sm btn-outline-secondary btn-icon" aria-label="Edit {{ video.title or video.original_filename }}">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-pencil"></use></svg>
+        </a>
+        <form method="POST" action="{{ url_for('media.delete', media_id=video.id) }}" style="display: inline;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn btn-sm btn-outline-danger btn-icon" onclick="return confirm('Delete this video permanently?')" aria-label="Delete {{ video.title or video.original_filename }}">
+            <svg class="icon" aria-hidden="true"><use xlink:href="#icon-trash"></use></svg>
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="video-empty-state" style="padding: var(--space-10) var(--space-6); text-align: center; background: var(--color-bg-card); border: 1px solid var(--color-border-light); border-radius: var(--radius-xl);">
+    <div style="margin-bottom: var(--space-3);">
+      <svg class="icon" style="width: 52px; height: 52px; color: var(--color-text-muted);" aria-hidden="true"><use xlink:href="#icon-film"></use></svg>
+    </div>
+    <h4 style="margin: 0 0 var(--space-1); font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); color: var(--color-text-primary);">{{ empty_message }}</h4>
+    <p style="margin: 0 auto var(--space-4); font-size: var(--font-size-sm); color: var(--color-text-secondary);">{{ empty_subtext }}</p>
+    {% if action_url and current_user.has_permission(cta_permission) %}
+    <a href="{{ action_url }}" class="btn btn-primary">
+      <svg class="icon" aria-hidden="true"><use xlink:href="#icon-upload"></use></svg>
+      <span>Upload First Video</span>
+    </a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{# CSS for video grid - include in page extra_css #}
+{% macro video_grid_styles() %}
+<style>
+  .video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: var(--space-4); }
+  .video-card { display: flex; flex-direction: column; transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast); border: 1px solid var(--color-border-light); border-radius: var(--radius-xl); overflow: hidden; background: var(--color-bg-card); }
+  .video-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); border-color: var(--color-brand-200); }
+  .video-card:hover .play-overlay { opacity: 1; }
+  .video-section-title { font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); color: var(--color-text-primary); }
+  @media (max-width: 768px) { .video-grid { grid-template-columns: 1fr; } }
+</style>
+{% endmacro %}

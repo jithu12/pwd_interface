@@ -1,0 +1,67 @@
+{% extends "emails/_base.html" %}
+{% block title %}Security Gate-Pass Request — {{ req.public_ref }}{% endblock %}
+{% block header_badge %}
+  <span style="display:inline-block; background-color:#fef3c7; color:#92400e; font-size:11px; font-weight:600; padding:4px 10px; border-radius:999px;">GATE-PASS &middot; {{ req.public_ref }}</span>
+{% endblock %}
+{% block body %}
+  <h1 style="margin:0 0 8px; font-size:20px; font-weight:700; color:#111827;">Visitor Gate-Pass Request ({{ detail.sg_office.value.title() }})</h1>
+  <p style="margin:0 0 20px; font-size:14px; color:#4b5563; line-height:1.6;">
+    Hello {{ detail.sg_office.value.title() }} Security Team,<br>
+    Please arrange a visitor gate-pass for an external sign language interpreter from <strong>V-Shesh</strong> attending an in-person meeting. V-Shesh has been CC'd on this email.
+  </p>
+
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border:1px solid #e5e7eb; border-radius:8px; overflow:hidden; margin-bottom:20px; font-size:13px;">
+    <tr>
+      <td style="background-color:#f9fafb; padding:10px 14px; font-weight:600; color:#374151; width:38%; border-bottom:1px solid #e5e7eb;">Reference</td>
+      <td style="padding:10px 14px; color:#111827; font-family: monospace; font-weight:600; border-bottom:1px solid #e5e7eb;">{{ req.public_ref }}</td>
+    </tr>
+    <tr>
+      <td style="background-color:#f9fafb; padding:10px 14px; font-weight:600; color:#374151; border-bottom:1px solid #e5e7eb;">Interpreter / Organisation</td>
+      <td style="padding:10px 14px; color:#111827; border-bottom:1px solid #e5e7eb;">
+        {{ detail.assigned_interpreter_name or detail.preferred_interpreter_name or 'To be confirmed by V-Shesh (CC\'d)' }}<br>
+        <span style="color:#6b7280; font-size:12px;">Organisation: V-Shesh ({{ vshesh_email }})</span>
+      </td>
+    </tr>
+    <tr>
+      <td style="background-color:#f9fafb; padding:10px 14px; font-weight:600; color:#374151; border-bottom:1px solid #e5e7eb;">V-Shesh Approval Ref</td>
+      <td style="padding:10px 14px; color:#111827; border-bottom:1px solid #e5e7eb;">{{ detail.vshesh_approval_ref or 'Recorded' }}</td>
+    </tr>
+    <tr>
+      <td style="background-color:#f9fafb; padding:10px 14px; font-weight:600; color:#374151; border-bottom:1px solid #e5e7eb;">Host / Employee</td>
+      <td style="padding:10px 14px; color:#111827; border-bottom:1px solid #e5e7eb;">{{ employee.display_name }} ({{ employee.email }}){% if employee.job_title %}<br><span style="color:#6b7280; font-size:12px;">{{ employee.job_title }}</span>{% endif %}</td>
+    </tr>
+    <tr>
+      <td style="background-color:#f9fafb; padding:10px 14px; font-weight:600; color:#374151; border-bottom:1px solid #e5e7eb;">Visit Date</td>
+      <td style="padding:10px 14px; color:#111827; border-bottom:1px solid #e5e7eb;">{{ detail.meeting_date.strftime('%A, %B %d, %Y') }}</td>
+    </tr>
+    <tr>
+      <td style="background-color:#f9fafb; padding:10px 14px; font-weight:600; color:#374151; border-bottom:1px solid #e5e7eb;">Arrival / Meeting Time</td>
+      <td style="padding:10px 14px; color:#111827; border-bottom:1px solid #e5e7eb;">{{ detail.start_time.strftime('%H:%M') }} – {{ detail.end_time.strftime('%H:%M') if detail.end_time else 'TBD' }} ({{ detail.timezone }})</td>
+    </tr>
+    <tr>
+      <td style="background-color:#f9fafb; padding:10px 14px; font-weight:600; color:#374151; border-bottom:1px solid #e5e7eb;">Office</td>
+      <td style="padding:10px 14px; color:#111827; border-bottom:1px solid #e5e7eb;">{{ detail.sg_office.value.title() }}</td>
+    </tr>
+    <tr>
+      <td style="background-color:#f9fafb; padding:10px 14px; font-weight:600; color:#374151; border-bottom:1px solid #e5e7eb;">Building &amp; Meeting Location</td>
+      <td style="padding:10px 14px; color:#111827; border-bottom:1px solid #e5e7eb;">
+        <strong>{{ detail.venue_building or 'TBD' }}</strong>{% if detail.venue_floor_room %}, {{ detail.venue_floor_room }}{% endif %}
+        {% if detail.venue_address %}<br><span style="color:#6b7280; font-size:12px;">{{ detail.venue_address }}</span>{% endif %}
+      </td>
+    </tr>
+    <tr>
+      <td style="background-color:#f9fafb; padding:10px 14px; font-weight:600; color:#374151;{% if detail.venue_arrival_instructions %} border-bottom:1px solid #e5e7eb;{% endif %}">Purpose</td>
+      <td style="padding:10px 14px; color:#111827;{% if detail.venue_arrival_instructions %} border-bottom:1px solid #e5e7eb;{% endif %}">{{ detail.meeting_title }} ({{ detail.support_type.value.upper() }} interpretation)</td>
+    </tr>
+    {% if detail.venue_arrival_instructions %}
+    <tr>
+      <td style="background-color:#f9fafb; padding:10px 14px; font-weight:600; color:#374151;">Arrival Instructions</td>
+      <td style="padding:10px 14px; color:#111827; white-space:pre-line;">{{ detail.venue_arrival_instructions }}</td>
+    </tr>
+    {% endif %}
+  </table>
+
+  <div style="background-color:#fffbeb; border-left:4px solid #d97706; padding:12px 16px; border-radius:4px; font-size:13px; color:#92400e; line-height:1.5;">
+    <strong>V-Shesh CC'd:</strong> {{ vshesh_email }} is copied for direct coordination of visitor ID details if required. Please reply with the gate-pass approval reference for <strong>{{ req.public_ref }}</strong>.
+  </div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{# Card components #}
+{% macro card(title=None, subtitle=None, actions=None, footer=None, bordered=false, **attrs) -%}
+  <div class="card {% if bordered %}card-bordered{% endif %}" {% for key, value in attrs.items() %} {{ key }}="{{ value }}"{% endfor %}>
+    {% if title or actions %}
+    <div class="card-header">
+      <div>
+        {% if title %}<h3 class="card-title">{{ title }}</h3>{% endif %}
+        {% if subtitle %}<p class="card-subtitle">{{ subtitle }}</p>{% endif %}
+      </div>
+      {% if actions %}<div class="card-actions">{{ actions | safe }}</div>{% endif %}
+    </div>
+    {% endif %}
+    <div class="card-body">
+      {{ caller() if caller else '' }}
+    </div>
+    {% if footer %}
+    <div class="card-footer">
+      {{ footer | safe }}
+    </div>
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro quick_action(icon, title, desc, url=None, onclick=None, **attrs) -%}
+  {% if url %}
+  <a href="{{ url }}" class="quick-action" {% for key, value in attrs.items() %} {{ key }}="{{ value }}"{% endfor %}>
+  {% else %}
+  <button type="button" class="quick-action" {% for key, value in attrs.items() %} {{ key }}="{{ value }}"{% endfor %}>
+  {% endif %}
+    <span class="quick-action-icon" aria-hidden="true">{{ icon }}</span>
+    <span class="quick-action-title">{{ title }}</span>
+    <span class="quick-action-desc">{{ desc }}</span>
+  {% if url %}</a>{% else %}</button>{% endif %}
+{%- endmacro %}
+
+{% macro stat(value, label, alert=false, **attrs) -%}
+  <div class="stat {% if alert %}alert{% endif %}" {% for key, value in attrs.items() %} {{ key }}="{{ value }}"{% endfor %}>
+    <div class="stat-value">{{ value }}</div>
+    <div class="stat-label">{{ label }}</div>
+  </div>
+{%- endmacro %}

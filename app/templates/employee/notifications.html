@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import breadcrumb, empty_state, action_button with context %}
+
+{% block title %}Notifications — Accessibility Hub{% endblock %}
+
+{% block content %}
+<div class="page-container" style="max-width: 960px;">
+  <div class="page-header">
+    <div class="page-header-content">
+      {{ breadcrumb([
+        {'label': 'Home', 'url': url_for('employee.home')},
+        {'label': 'Notifications'}
+      ]) }}
+      <h1 class="page-title">Visual Notifications</h1>
+      <p class="page-subtitle">All request updates and alerts in one clear, sound-free inbox. Enable <strong>Visual Alerts</strong> in the top toolbar for a gentle screen-border glow on new alerts.</p>
+    </div>
+    <div class="page-header-actions d-flex gap-2">
+      {% if unread_count > 0 %}
+      <form method="post" action="{{ url_for('employee.mark_all_notifications_read') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="btn btn-outline-primary">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-check-lg"></use></svg>
+          Mark All Read
+        </button>
+      </form>
+      {% endif %}
+      {{ action_button(url_for('employee.home'), 'Back to Home', variant='outline-secondary', icon='arrow-left') }}
+    </div>
+  </div>
+
+  <!-- Filter Tabs -->
+  <div class="d-flex gap-2 mb-4">
+    <a href="{{ url_for('employee.notifications') }}" class="btn btn-sm {% if filter_mode != 'unread' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+      All ({{ total_count }})
+    </a>
+    <a href="{{ url_for('employee.notifications', filter='unread') }}" class="btn btn-sm {% if filter_mode == 'unread' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+      Unread ({{ unread_count }})
+    </a>
+  </div>
+
+  <div class="card">
+    {% if notifications %}
+    <ul class="list-unstyled m-0">
+      {% for notif in notifications %}
+      <li class="p-5 {% if not loop.last %}border-bottom border-light{% endif %}" style="{% if not notif.read_at %}border-left: 4px solid var(--color-brand); background: var(--color-brand-50);{% endif %}">
+        <div class="d-flex justify-content-between align-items-start gap-4 flex-wrap">
+          <div style="flex: 1; min-width: 240px;">
+            <div class="d-flex align-items-center gap-2 mb-1">
+              {% if not notif.read_at %}
+              <span class="badge badge-info">New</span>
+              {% endif %}
+              <span class="fw-semibold text-primary">{{ notif.title }}</span>
+            </div>
+            <p class="text-sm text-secondary mb-2" style="line-height: 1.55;">{{ notif.body }}</p>
+            <div class="d-flex align-items-center gap-3 text-xs text-tertiary">
+              <span>{{ notif.created_at.strftime('%b %d, %Y at %H:%M') }}</span>
+              {% if notif.request_id %}
+              <a href="{{ url_for('employee.request_detail', request_id=notif.request_id) }}" class="fw-medium" style="color: var(--color-brand);">View Request &rarr;</a>
+              {% endif %}
+            </div>
+          </div>
+          {% if not notif.read_at %}
+          <form method="post" action="{{ url_for('employee.mark_notification_read', notif_id=notif.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Mark Read</button>
+          </form>
+          {% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="card-body py-10">
+      {{ empty_state('bell', 'You are all caught up!' if filter_mode == 'unread' else 'No notifications yet', 'Updates about your interpreter, accommodation, and issue requests will appear here.', size='large') }}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

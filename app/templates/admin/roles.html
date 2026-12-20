@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import action_button, breadcrumb, badge, empty_state with context %}
+
+{% block title %}Role Management — Admin{% endblock %}
+
+{% block content %}
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-header-content">
+      {{ breadcrumb([
+        {'label': 'Home', 'url': url_for('employee.home')},
+        {'label': 'Admin', 'url': url_for('admin.index')},
+        {'label': 'Role Management'}
+      ]) }}
+      <h1 class="page-title">Role Management</h1>
+      <p class="page-subtitle">Manage system roles and their permissions</p>
+    </div>
+    <div class="page-header-actions">
+      {{ action_button(url_for('admin.create_role'), 'Add Role', variant='primary', icon='plus-lg') }}
+    </div>
+  </div>
+
+  <!-- Roles Table -->
+  <div class="card">
+    <div class="card-body p-0">
+      {% if roles %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th style="width: 180px;">Role Name</th>
+              <th>Description</th>
+              <th>Category</th>
+              <th>Permissions</th>
+              <th style="width: 80px;">Users</th>
+              <th class="text-end" style="width: 100px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for role in roles %}
+            <tr>
+              <td class="fw-medium">{{ role.name }}</td>
+              <td>{{ role.description or '<span class="text-muted">—</span>'|safe }}</td>
+              <td>
+                {% set cats = role.permissions|map(attribute='category')|unique|list %}
+                {% if cats %}
+                  {% for cat in cats %}
+                  <span class="badge badge-outline-secondary text-uppercase ls-wide text-xs">{{ cat }}</span>
+                  {% endfor %}
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if role.permissions %}
+                  {% for perm in role.permissions[:8] %}
+                  <span class="badge badge-outline-info">{{ perm.name }}</span>
+                  {% endfor %}
+                  {% if role.permissions|length > 8 %}
+                  <span class="badge badge-outline-secondary">+{{ role.permissions|length - 8 }} more</span>
+                  {% endif %}
+                {% else %}
+                  <span class="text-muted">None</span>
+                {% endif %}
+              </td>
+              <td class="text-muted">{{ role.user_roles|length }}</td>
+              <td class="text-end">
+                <div class="btn-group btn-group-sm">
+                  {{ action_button(url_for('admin.edit_role', role_id=role.id), '', variant='outline-secondary', icon='pencil', size='sm', title='Edit ' ~ role.name) }}
+                  {% if not role.is_system %}
+                  <form method="POST" action="{{ url_for('admin.delete_role', role_id=role.id) }}" class="d-inline" onsubmit="return confirm('Delete this role? This cannot be undone.')">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <button type="submit" class="btn btn-sm btn-icon btn-outline-danger" title="Delete" aria-label="Delete {{ role.name }} role">
+                      <svg class="icon" aria-hidden="true"><use xlink:href="#icon-trash"></use></svg>
+                    </button>
+                  </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        {{ empty_state('bi-shield-lock', 'No roles defined', 'Create your first role to get started.', url_for('admin.create_role'), 'Add Role') }}
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

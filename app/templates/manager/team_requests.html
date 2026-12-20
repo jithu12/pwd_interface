@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}Team Requests{% endblock %}
+
+{% block extra_css %}
+<style>
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-bottom: var(--space-6);
+  }
+  .page-title { font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); margin: 0; }
+
+  .filter-card {
+    border: 1px solid var(--color-border-medium);
+    border-radius: var(--radius-xl);
+    padding: var(--space-4) var(--space-5);
+    margin-bottom: var(--space-5);
+  }
+  .filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4); align-items: end; }
+  .filter-group { margin-bottom: 0; }
+  .filter-label { display: block; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-primary); margin-bottom: var(--space-2); }
+  .filter-select {
+    width: 100%;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border-medium);
+    border-radius: var(--radius-md);
+    font-size: var(--font-size-sm);
+    font-family: inherit;
+    background: var(--color-neutral-0);
+    color: var(--color-text-primary);
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  }
+  .filter-select:focus { outline: none; border-color: var(--color-brand); box-shadow: 0 0 0 3px var(--color-brand-100); }
+  .filter-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+
+  .table-container { border: 1px solid var(--color-border-medium); border-radius: var(--radius-xl); overflow: hidden; }
+  .table { width: 100%; border-collapse: collapse; font-size: var(--font-size-sm); }
+  .table thead th { padding: var(--space-3) var(--space-4); background: var(--color-neutral-50); border-bottom: 1px solid var(--color-border-medium); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); text-align: left; font-size: var(--font-size-xs); text-transform: uppercase; letter-spacing: 0.05em; }
+  .table tbody td { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border-light); vertical-align: middle; }
+  .table tbody tr:last-child td { border-bottom: none; }
+  .table tbody tr:hover td { background: var(--color-neutral-50); }
+
+  .request-ref { font-weight: var(--font-weight-semibold); color: var(--color-text-primary); text-decoration: none; }
+  .request-ref:hover { color: var(--color-brand); }
+
+  .badge-status { padding: var(--space-1) var(--space-2); border-radius: var(--radius-full); font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); text-transform: capitalize; }
+  .badge-type-interpreter { background: var(--color-brand-100); color: var(--color-brand); }
+  .badge-type-accommodation { background: var(--color-neutral-100); color: var(--color-text-secondary); }
+  .badge-type-issue { background: var(--color-danger-100); color: var(--color-danger); }
+
+  .badge-status-success { background: var(--color-success-100); color: var(--color-success); }
+  .badge-status-warning { background: var(--color-warning-100); color: var(--color-warning); }
+  .badge-status-info { background: var(--color-info-100); color: var(--color-info); }
+  .badge-status-danger { background: var(--color-danger-100); color: var(--color-danger); }
+  .badge-status-secondary { background: var(--color-neutral-100); color: var(--color-text-secondary); }
+
+  .badge-priority-urgent { background: var(--color-danger-100); color: var(--color-danger); }
+  .badge-priority-high { background: var(--color-warning-100); color: var(--color-warning); }
+  .badge-priority-medium { background: var(--color-info-100); color: var(--color-info); }
+  .badge-priority-low { background: var(--color-success-100); color: var(--color-success); }
+
+  .pagination-container { padding: var(--space-4) var(--space-5); border-top: 1px solid var(--color-border-light); display: flex; justify-content: center; }
+  .pagination { display: flex; gap: var(--space-1); list-style: none; padding: 0; margin: 0; }
+  .pagination a, .pagination span { padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-medium); border-radius: var(--radius-md); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); color: var(--color-text-secondary); text-decoration: none; transition: all var(--transition-fast); }
+  .pagination a:hover { border-color: var(--color-brand); color: var(--color-brand); background: var(--color-brand-50); }
+  .pagination .active a, .pagination .active span { background: var(--color-brand); border-color: var(--color-brand); color: var(--color-neutral-0); }
+  .pagination .disabled span { opacity: 0.5; cursor: not-allowed; }
+
+  .empty-state { text-align: center; padding: var(--space-10) var(--space-6); }
+  .empty-state > i { display: inline-block; font-size: 3.5rem; color: var(--color-neutral-300); margin-bottom: var(--space-4); }
+  .empty-state h2 { font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); margin: 0 0 var(--space-2); color: var(--color-text-primary); }
+  .empty-state p { font-size: var(--font-size-md); color: var(--color-text-secondary); margin: 0 auto; max-width: 44ch; }
+
+  .btn { padding: var(--space-2) var(--space-4); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+  .btn i { font-size: 1.1rem; }
+  .btn-primary { background: var(--color-brand); border-color: var(--color-brand); color: var(--color-neutral-0); }
+  .btn-primary:hover { background: var(--color-brand-dark); border-color: var(--color-brand-dark); }
+  .btn-primary:focus { box-shadow: 0 0 0 3px var(--color-brand-100); }
+  .btn-outline-secondary { background: var(--color-neutral-0); border-color: var(--color-border-medium); color: var(--color-text-secondary); }
+  .btn-outline-secondary:hover { border-color: var(--color-brand); color: var(--color-brand); background: var(--color-brand-50); }
+  .btn-outline-secondary:focus { box-shadow: 0 0 0 3px var(--color-brand-100); }
+  .btn-outline-primary { background: var(--color-neutral-0); border-color: var(--color-brand); color: var(--color-brand); }
+  .btn-outline-primary:hover { background: var(--color-brand); color: var(--color-neutral-0); }
+  .btn-outline-primary:focus { box-shadow: 0 0 0 3px var(--color-brand-100); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 1200px; margin: 0 auto; padding: var(--space-6) var(--space-8);">
+  <div class="page-header">
+    <h1 class="page-title">Team Requests</h1>
+    <a href="{{ url_for('manager.index') }}" class="btn btn-outline-secondary">
+      <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+    </a>
+  </div>
+
+  <!-- Filters -->
+  <div class="filter-card">
+    <form method="get" class="filter-grid">
+      <div class="filter-group">
+        <label for="q" class="filter-label">Search</label>
+        <input type="search" class="filter-select" id="q" name="q" value="{{ search_q or '' }}" placeholder="Reference, name, or email">
+      </div>
+      <div class="filter-group">
+        <label for="type" class="filter-label">Request Type</label>
+        <select class="filter-select" id="type" name="type">
+          <option value="">All Types</option>
+          {% for value, label in request_types %}
+          <option value="{{ value }}" {% if current_type == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="status" class="filter-label">Status</label>
+        <select class="filter-select" id="status" name="status">
+          <option value="">All Statuses</option>
+          {% for value, label in statuses %}
+          <option value="{{ value }}" {% if current_status == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-group filter-actions">
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-funnel me-1"></i>Filter
+        </button>
+        <a href="{{ url_for('manager.team_requests') }}" class="btn btn-outline-secondary">
+          <i class="bi bi-x-circle me-1"></i>Clear
+        </a>
+      </div>
+    </form>
+  </div>
+
+  <!-- Requests Table -->
+  {% if requests.items %}
+  <div class="table-container">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Reference</th>
+          <th>Type</th>
+          <th>Employee</th>
+          <th>Key Details</th>
+          <th>Status</th>
+          <th>Priority</th>
+          <th>Created</th>
+          <th style="width: 80px;"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for req in requests.items %}
+        <tr>
+          <td>
+            {% if req.request_type.value == 'interpreter' %}
+            <a href="{{ url_for('interpreter.detail', request_id=req.id) }}" class="request-ref">{{ req.public_ref }}</a>
+            {% elif req.request_type.value == 'accommodation' %}
+            <a href="{{ url_for('accommodation.detail', request_id=req.id) }}" class="request-ref">{{ req.public_ref }}</a>
+            {% elif req.request_type.value == 'issue' %}
+            <a href="{{ url_for('issues.detail', request_id=req.id) }}" class="request-ref">{{ req.public_ref }}</a>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge-status badge-type-{{ req.request_type.value }}">
+              {{ req.request_type.value.replace('_', ' ').title() }}
+            </span>
+          </td>
+          <td>{{ req.subject.display_name }}</td>
+          <td>
+            {% if req.request_type.value == 'interpreter' and req.interpreter_detail %}
+            {{ req.interpreter_detail.meeting_date.strftime('%Y-%m-%d') }} {{ req.interpreter_detail.start_time.strftime('%H:%M') }} ({{ req.interpreter_detail.duration_minutes }} min)
+            {% elif req.request_type.value == 'accommodation' and req.accommodation_detail %}
+            {{ req.accommodation_detail.category.value.replace('_', ' ').title() }} - {{ req.accommodation_detail.subcategory.replace('_', ' ').title() }}
+            {% elif req.request_type.value == 'issue' and req.issue_detail %}
+            {{ req.issue_detail.affected_system }} - {{ req.issue_detail.impact_level.value.replace('_', ' ').title() }}
+            {% endif %}
+          </td>
+          <td>
+            {% set status_class = 'secondary' %}
+            {% if req.status.value in ['approved', 'assigned', 'in_progress', 'completed', 'resolved', 'verified'] %}
+            {% set status_class = 'success' %}
+            {% elif req.status.value in ['in_review', 'needs_information', 'triaged', 'reopened', 'assigned', 'in_progress'] %}
+            {% set status_class = 'warning' %}
+            {% elif req.status.value in ['applied', 'reported'] %}
+            {% set status_class = 'info' %}
+            {% elif req.status.value in ['declined', 'cancelled'] %}
+            {% set status_class = 'danger' %}
+            {% endif %}
+            <span class="badge-status badge-status-{{ status_class }}">
+              {{ req.status.value.replace('_', ' ').title() }}
+            </span>
+          </td>
+          <td>
+            <span class="badge-status badge-priority-{{ req.priority.value }}">
+              {{ req.priority.value.title() }}
+            </span>
+          </td>
+          <td>{{ req.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td>
+            {% if req.request_type.value == 'interpreter' %}
+            <a href="{{ url_for('interpreter.detail', request_id=req.id) }}" class="btn btn-outline-primary" style="padding: var(--space-1) var(--space-2); font-size: var(--font-size-xs);">View</a>
+            {% elif req.request_type.value == 'accommodation' %}
+            <a href="{{ url_for('accommodation.detail', request_id=req.id) }}" class="btn btn-outline-primary" style="padding: var(--space-1) var(--space-2); font-size: var(--font-size-xs);">View</a>
+            {% elif req.request_type.value == 'issue' %}
+            <a href="{{ url_for('issues.detail', request_id=req.id) }}" class="btn btn-outline-primary" style="padding: var(--space-1) var(--space-2); font-size: var(--font-size-xs);">View</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <!-- Pagination -->
+    {% if requests.pages > 1 %}
+    <div class="pagination-container">
+      <nav aria-label="Pagination">
+        <ul class="pagination">
+          {% if requests.has_prev %}
+          <li><a href="{{ url_for('manager.team_requests', page=requests.prev_num, type=current_type, status=current_status) }}">Previous</a></li>
+          {% endif %}
+
+          {% for page_num in requests.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if page_num %}
+              {% if page_num == requests.page %}
+              <li class="active"><span>{{ page_num }}</span></li>
+              {% else %}
+              <li><a href="{{ url_for('manager.team_requests', page=page_num, type=current_type, status=current_status) }}">{{ page_num }}</a></li>
+              {% endif %}
+            {% else %}
+            <li class="disabled"><span>...</span></li>
+            {% endif %}
+          {% endfor %}
+
+          {% if requests.has_next %}
+          <li><a href="{{ url_for('manager.team_requests', page=requests.next_num, type=current_type, status=current_status) }}">Next</a></li>
+          {% endif %}
+        </ul>
+      </nav>
+    </div>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="table-container" style="background: var(--color-neutral-0);">
+    <div class="empty-state">
+      <i class="bi bi-funnel"></i>
+      <h2>No requests found</h2>
+      <p>Try adjusting your filters or check back later.</p>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

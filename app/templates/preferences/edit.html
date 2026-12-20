@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% from "components/macros.html" import breadcrumb with context %}
+
+{% block title %}Edit Preference — Accessibility Hub{% endblock %}
+
+{% block extra_css %}
+<style>
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-bottom: var(--space-6);
+  }
+  .page-title { font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); margin: 0; }
+  .page-subtitle { font-size: var(--font-size-md); color: var(--color-text-secondary); margin: var(--space-1) 0 0; }
+
+  .breadcrumb { background: transparent; padding: 0; margin: 0 0 var(--space-3); font-size: var(--font-size-sm); }
+  .breadcrumb-item + .breadcrumb-item::before { color: var(--color-text-tertiary); content: "/"; }
+  .breadcrumb-item a { color: var(--color-text-secondary); text-decoration: none; }
+  .breadcrumb-item a:hover { color: var(--color-brand); text-decoration: underline; }
+  .breadcrumb-item.active { color: var(--color-text-tertiary); }
+
+  .section-card {
+    border: 1px solid var(--color-border-medium);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+  }
+  .section-card .card-body { padding: var(--space-6); }
+
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--space-4); }
+  .form-group { margin-bottom: 0; }
+  .form-group.full-width { grid-column: 1 / -1; }
+
+  .form-label { display: block; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-primary); margin-bottom: var(--space-2); }
+  .required { color: var(--color-danger); margin-left: 2px; }
+  .form-control, .form-select {
+    width: 100%;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border-medium);
+    border-radius: var(--radius-md);
+    font-size: var(--font-size-sm);
+    font-family: inherit;
+    background: var(--color-neutral-0);
+    color: var(--color-text-primary);
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  }
+  .form-control:focus, .form-select:focus { outline: none; border-color: var(--color-brand); box-shadow: 0 0 0 3px var(--color-brand-100); }
+  .form-control::placeholder { color: var(--color-text-tertiary); }
+  .form-control.is-invalid, .form-select.is-invalid { border-color: var(--color-danger); }
+  .form-error { font-size: var(--font-size-xs); color: var(--color-danger); margin-top: var(--space-1); }
+  .form-hint { font-size: var(--font-size-xs); color: var(--color-text-tertiary); margin-top: var(--space-1); line-height: 1.5; }
+
+  .form-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; padding-top: var(--space-4); border-top: 1px solid var(--color-border-light); margin-top: var(--space-2); }
+  .btn { padding: var(--space-2) var(--space-4); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+  .btn i { font-size: 1.1rem; }
+  .btn-primary { background: var(--color-brand); border-color: var(--color-brand); color: var(--color-neutral-0); }
+  .btn-primary:hover { background: var(--color-brand-dark); border-color: var(--color-brand-dark); }
+  .btn-primary:focus { box-shadow: 0 0 0 3px var(--color-brand-100); }
+  .btn-outline-secondary { background: var(--color-neutral-0); border-color: var(--color-border-medium); color: var(--color-text-secondary); }
+  .btn-outline-secondary:hover { border-color: var(--color-brand); color: var(--color-brand); background: var(--color-brand-50); }
+  .btn-outline-secondary:focus { box-shadow: 0 0 0 3px var(--color-brand-100); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 900px; margin: 0 auto; padding: var(--space-6) var(--space-8);">
+  <!-- Header -->
+  <div class="page-header">
+    <div>
+      <nav aria-label="Breadcrumb" class="breadcrumb-nav">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="{{ url_for('employee.home') }}">Home</a></li>
+          <li class="breadcrumb-item"><a href="{{ url_for('preferences.index') }}">My Profile</a></li>
+          <li class="breadcrumb-item active" aria-current="page">Edit Preference</li>
+        </ol>
+      </nav>
+      <h1 class="page-title">Edit Preference</h1>
+      <p class="page-subtitle">Update your accessibility preference</p>
+    </div>
+    <a href="{{ url_for('preferences.index') }}" class="btn btn-outline-secondary">
+      <i class="bi bi-arrow-left me-1"></i>Back to Passport
+    </a>
+  </div>
+
+  <div class="section-card">
+    <div class="card-body">
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="{{ form.category.id }}" class="form-label">{{ form.category.label }} <span class="required">*</span></label>
+            {{ form.category(class="form-select" + (" is-invalid" if form.category.errors else ""), aria_required="true") }}
+            {% if form.category.errors %}
+            <div class="form-error">{{ form.category.errors[0] }}</div>
+            {% endif %}
+          </div>
+
+          <div class="form-group">
+            <label for="{{ form.option_key.id }}" class="form-label">{{ form.option_key.label }} <span class="required">*</span></label>
+            {{ form.option_key(class="form-control" + (" is-invalid" if form.option_key.errors else ""), aria_required="true") }}
+            {% if form.option_key.errors %}
+            <div class="form-error">{{ form.option_key.errors[0] }}</div>
+            {% endif %}
+          </div>
+
+          <div class="form-group full-width">
+            <label for="{{ form.free_text.id }}" class="form-label">{{ form.free_text.label }} <span class="required">*</span></label>
+            {{ form.free_text(class="form-control" + (" is-invalid" if form.free_text.errors else ""), aria_required="true", rows="4", style="min-height: 120px;") }}
+            {% if form.free_text.errors %}
+            <div class="form-error">{{ form.free_text.errors[0] }}</div>
+            {% endif %}
+          </div>
+
+          <div class="form-group full-width">
+            <label for="{{ form.visibility.id }}" class="form-label">{{ form.visibility.label }} <span class="required">*</span></label>
+            {{ form.visibility(class="form-select" + (" is-invalid" if form.visibility.errors else ""), aria_required="true") }}
+            {% if form.visibility.errors %}
+            <div class="form-error">{{ form.visibility.errors[0] }}</div>
+            {% endif %}
+            <div class="form-hint">
+              <strong>Private:</strong> Only you can see&nbsp;&nbsp;|&nbsp;&nbsp;
+              <strong>Manager:</strong> Your direct manager can see&nbsp;&nbsp;|&nbsp;&nbsp;
+              <strong>Team:</strong> Your team members can see&nbsp;&nbsp;|&nbsp;&nbsp;
+              <strong>Meeting Invites:</strong> Included in meeting invites&nbsp;&nbsp;|&nbsp;&nbsp;
+              <strong>Accessibility Team:</strong> Accessibility coordinators can see
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-save me-1"></i>Save Changes
+          </button>
+          <a href="{{ url_for('preferences.index') }}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

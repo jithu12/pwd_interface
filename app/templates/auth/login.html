@@ -1,0 +1,442 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import breadcrumb with context %}
+
+{% block title %}Sign In — Accessibility Hub{% endblock %}
+
+{% block body_class %}auth-layout{% endblock %}
+
+{% block extra_css %}
+<style>
+  .login-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-8) var(--space-6);
+    background: var(--color-bg-page);
+    position: relative;
+  }
+  .login-page::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 20% 0%, var(--color-brand-light) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 60% at 80% 100%, var(--color-info-light) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .login-container {
+    width: 100%;
+    max-width: 440px;
+    position: relative;
+    z-index: 1;
+  }
+  .login-brand {
+    text-align: center;
+    margin-bottom: var(--space-8);
+    animation: fadeInDown 0.5s ease;
+  }
+  .login-brand .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+    text-decoration: none;
+  }
+  .login-brand .logo-mark {
+    width: 52px;
+    height: 52px;
+    border-radius: var(--radius-xl);
+    background: var(--color-brand);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 700;
+    font-size: var(--font-size-2xl);
+    letter-spacing: -0.02em;
+    box-shadow: var(--shadow-lg);
+  }
+  .login-brand .logo-text {
+    font-size: var(--font-size-2xl);
+    font-weight: 700;
+    color: var(--color-text-primary);
+    letter-spacing: -0.02em;
+  }
+  .login-brand .tagline {
+    color: var(--color-text-tertiary);
+    font-size: var(--font-size-sm);
+    margin: var(--space-2) 0 0;
+    font-weight: var(--font-weight-medium);
+  }
+  .login-card {
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-2xl);
+    padding: var(--space-8) var(--space-7);
+    box-shadow: var(--shadow-xl);
+    animation: fadeInUp 0.5s ease 0.1s both;
+  }
+  .login-header {
+    text-align: center;
+    margin-bottom: var(--space-7);
+  }
+  .login-header h1 {
+    font-size: var(--font-size-2xl);
+    font-weight: 600;
+    color: var(--color-text-primary);
+    margin: 0 0 var(--space-2);
+    letter-spacing: -0.01em;
+  }
+  .login-header p {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    margin: 0;
+  }
+  .form-group {
+    margin-bottom: var(--space-5);
+  }
+  .form-label {
+    display: block;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-primary);
+    margin-bottom: var(--space-2);
+  }
+  .form-label .required::after {
+    content: " *";
+    color: var(--color-danger);
+  }
+  .form-control {
+    width: 100%;
+    height: 48px;
+    padding: 0 var(--space-4);
+    font-size: var(--font-size-md);
+    font-family: inherit;
+    color: var(--color-text-primary);
+    background: var(--color-white);
+    border: 1px solid var(--color-border-medium);
+    border-radius: var(--radius-md);
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
+  }
+  .form-control:hover {
+    border-color: var(--color-border-strong);
+  }
+  .form-control:focus {
+    outline: none;
+    border-color: var(--color-brand);
+    box-shadow: 0 0 0 3px var(--color-brand-light);
+    background: var(--color-white);
+  }
+  .form-control::placeholder {
+    color: var(--color-text-muted);
+  }
+  .form-control:disabled {
+    background: var(--color-neutral-50);
+    color: var(--color-text-tertiary);
+    cursor: not-allowed;
+  }
+  .form-control[aria-invalid="true"] {
+    border-color: var(--color-danger);
+  }
+  .form-control[aria-invalid="true"]:focus {
+    box-shadow: 0 0 0 3px var(--color-danger-light);
+  }
+  .password-wrapper {
+    position: relative;
+  }
+  .password-toggle {
+    position: absolute;
+    right: var(--space-3);
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: var(--color-text-tertiary);
+    padding: var(--space-2);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    transition: color var(--transition-fast), background var(--transition-fast);
+    z-index: 1;
+  }
+  .password-toggle:hover {
+    color: var(--color-text-primary);
+    background: var(--color-neutral-100);
+  }
+  .password-toggle:focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+  .password-toggle svg {
+    width: 22px;
+    height: 22px;
+  }
+  .form-options {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-6);
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .checkbox-wrapper {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    cursor: pointer;
+  }
+  .checkbox-wrapper input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--color-brand);
+    cursor: pointer;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .checkbox-wrapper label {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    user-select: none;
+  }
+  .forgot-link {
+    font-size: var(--font-size-sm);
+    color: var(--color-brand);
+    text-decoration: none;
+    font-weight: var(--font-weight-medium);
+    transition: color var(--transition-fast);
+    white-space: nowrap;
+  }
+  .forgot-link:hover {
+    color: var(--color-brand-hover);
+    text-decoration: underline;
+  }
+  .btn-login {
+    width: 100%;
+    height: 50px;
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
+    margin-top: var(--space-2);
+    border-radius: var(--radius-lg);
+  }
+  .login-footer {
+    text-align: center;
+    margin-top: var(--space-7);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--color-border-light);
+  }
+  .login-footer p {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-tertiary);
+    margin: 0;
+  }
+  .login-footer a {
+    color: var(--color-brand);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .login-footer a:hover {
+    text-decoration: underline;
+  }
+  .alert {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    margin-bottom: var(--space-4);
+    font-size: var(--font-size-sm);
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    line-height: 1.5;
+  }
+  .alert svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+    width: 20px;
+    height: 20px;
+  }
+  .alert-error {
+    background: var(--color-danger-light);
+    border: 1px solid var(--color-danger-border);
+    color: var(--color-danger);
+  }
+  .alert-success {
+    background: var(--color-success-light);
+    border: 1px solid var(--color-success-border);
+    color: var(--color-success);
+  }
+  .alert-info {
+    background: var(--color-info-light);
+    border: 1px solid var(--color-info-border);
+    color: var(--color-info);
+  }
+
+  @keyframes fadeInDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 480px) {
+    .login-page {
+      padding: var(--space-6) var(--space-4);
+    }
+    .login-card {
+      padding: var(--space-6) var(--space-5);
+      border-radius: var(--radius-xl);
+    }
+    .login-brand .logo-text {
+      font-size: var(--font-size-xl);
+    }
+    .login-brand .logo-mark {
+      width: 44px;
+      height: 44px;
+      font-size: var(--font-size-xl);
+    }
+    .login-header h1 {
+      font-size: var(--font-size-xl);
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="login-page">
+  <div class="login-container">
+    <!-- Brand -->
+    <div class="login-brand">
+      <a href="{{ url_for('auth.login') }}" class="logo" aria-label="Accessibility Hub Home">
+        <span class="logo-mark" aria-hidden="true">SG</span>
+        <span class="logo-text">Accessibility Hub</span>
+      </a>
+      <p class="tagline">Internal accessibility support platform</p>
+    </div>
+
+    <!-- Login Card -->
+    <div class="login-card">
+      <div class="login-header">
+        <h1>Sign in to your account</h1>
+        <p>Use your SG credentials to access the platform</p>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="note {{ 'danger' if category == 'error' else category }}" role="alert">
+              <svg class="icon" aria-hidden="true"><use xlink:href="#icon-{{ 'exclamation-triangle' if category == 'error' else 'check-circle' if category == 'success' else 'info-circle' }}"></use></svg>
+              <span>{{ message }}</span>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="post" novalidate id="loginForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+        <!-- Email -->
+        <div class="form-group">
+          <label for="email" class="form-label"><span class="required">Email address</span></label>
+          <input type="email"
+                 class="form-control"
+                 id="email"
+                 name="email"
+                 placeholder="you@sg.com"
+                 required
+                 autofocus
+                 autocomplete="email"
+                 autocapitalize="off"
+                 spellcheck="false"
+                 aria-describedby="emailHint">
+          <span id="emailHint" class="form-hint" style="display:none;">Enter your SG email address</span>
+        </div>
+
+        <!-- Password -->
+        <div class="form-group">
+          <label for="password" class="form-label"><span class="required">Password</span></label>
+          <div class="password-wrapper">
+            <input type="password"
+                   class="form-control"
+                   id="password"
+                   name="password"
+                   placeholder="Enter your password"
+                   required
+                   autocomplete="current-password"
+                   aria-describedby="passwordHint">
+            <button type="button"
+                    class="password-toggle"
+                    id="passwordToggle"
+                    aria-label="Show password"
+                    aria-pressed="false"
+                    tabindex="-1">
+              <svg class="icon" id="passwordIcon" aria-hidden="true"><use xlink:href="#icon-eye"></use></svg>
+            </button>
+          </div>
+          <span id="passwordHint" class="form-hint" style="display:none;">Your SG network password</span>
+        </div>
+
+        <!-- Options -->
+        <div class="form-options">
+          <div class="checkbox-wrapper">
+            <input type="checkbox" id="remember" name="remember">
+            <label for="remember">Remember me</label>
+          </div>
+          <a href="mailto:accessibility-support@sg.com?subject=Password%20Reset%20Request" class="forgot-link">Forgot password?</a>
+        </div>
+
+        <!-- Submit -->
+        <button type="submit" class="btn btn-primary btn-login">
+          <svg class="icon" aria-hidden="true"><use xlink:href="#icon-box-arrow-in-right"></use></svg>
+          Sign In
+        </button>
+      </form>
+
+      <div class="login-footer">
+        <p>
+          Need help? <a href="mailto:accessibility-support@sg.com">Contact Accessibility Support</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function() {
+    'use strict';
+
+    // Password show/hide toggle
+    const passwordInput = document.getElementById('password');
+    const passwordToggle = document.getElementById('passwordToggle');
+    const passwordIcon = document.getElementById('passwordIcon');
+
+    passwordToggle.addEventListener('click', function() {
+      const isPassword = passwordInput.type === 'password';
+      passwordInput.type = isPassword ? 'text' : 'password';
+      passwordIcon.innerHTML = isPassword
+        ? '<use xlink:href="#icon-eye-slash"></use>'
+        : '<use xlink:href="#icon-eye"></use>';
+      passwordToggle.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+      passwordToggle.setAttribute('aria-pressed', isPassword ? 'true' : 'false');
+    });
+
+    // Focus password field on Enter from email
+    const emailInput = document.getElementById('email');
+    emailInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        passwordInput.focus();
+      }
+    });
+
+    // Auto-focus email on load
+    emailInput.focus();
+  })();
+</script>
+{% endblock %}

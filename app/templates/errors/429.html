@@ -1,0 +1,9 @@
+{% extends "errors/error.html" %}
+{% block error_code_title %}429{% endblock %}
+{% block error_name_title %}Too Many Requests{% endblock %}
+{% block error_code %}429{% endblock %}
+{% block error_heading %}Too Many Requests{% endblock %}
+{% block error_message %}You have sent too many requests in a short time. Please wait a moment and try again.{% endblock %}
+{% block error_icon %}hourglass{% endblock %}
+{% block error_tone %}warning{% endblock %}
+{% block error_retry_action %}<button type="button" class="btn btn-outline-primary btn-md" onclick="window.location.reload()"><svg class="icon" aria-hidden="true"><use xlink:href="#icon-arrow-clockwise"></use></svg><span>Try Again</span></button>{% endblock %}

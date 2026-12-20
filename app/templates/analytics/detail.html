@@ -1,0 +1,308 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import render_stats_card, badge, render_filter_card, render_pagination with context %}
+
+{% block title %}{{ title }} — Analytics{% endblock %}
+
+{% block extra_css %}
+<style>
+  .chart-card { display: flex; flex-direction: column; height: 380px; }
+  .chart-card .card-body { flex: 1 1 auto; min-height: 0; position: relative; }
+</style>
+{% endblock %}
+
+{% block content %}
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-header-content">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="{{ url_for('employee.home') }}">Home</a></li>
+          <li><a href="{{ url_for('analytics.index') }}">Analytics</a></li>
+          <li aria-current="page">{{ title }}</li>
+        </ol>
+      </nav>
+      <h1 class="page-title">{{ title }}</h1>
+      <p class="page-subtitle">Detailed metrics and breakdowns</p>
+    </div>
+    <div class="page-header-actions">
+      <a href="{{ url_for('analytics.index', start_date=start_date, end_date=end_date) }}" class="btn btn-secondary">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-arrow-left"></use></svg>
+        Back to Overview
+      </a>
+    </div>
+  </div>
+
+  <!-- Date Range Filter -->
+  {{ render_filter_card({
+    'form_attrs': 'method="GET"',
+    'fields': [
+      {'type': 'date', 'name': 'start_date', 'label': 'Start Date', 'value': start_date, 'col': 'col-md-3'},
+      {'type': 'date', 'name': 'end_date', 'label': 'End Date', 'value': end_date, 'col': 'col-md-3'},
+    ],
+    'actions': [
+      {'type': 'submit', 'label': 'Apply', 'class': 'btn btn-primary', 'col': 'col-md-2'},
+      {'type': 'link', 'url': url_for('analytics.export_csv', start_date=start_date, end_date=end_date), 'label': 'Export CSV', 'class': 'btn btn-outline-secondary', 'col': 'col-md-2'},
+    ]
+  }) }}
+
+  <!-- Summary Stats -->
+  <div class="stats-grid">
+    {% if chart_type == "interpreter" %}
+    {{ render_stats_card("Total Interpreter Requests", status_volume|map(attribute=1)|sum|default(0), "bi-person-lines-fill", "info") }}
+    {% if avg_lead_time is not none %}
+    {{ render_stats_card("Avg. Lead Time", avg_lead_time ~ "h", "bi-clock", "primary") }}
+    {% endif %}
+    {% elif chart_type == "accommodation" %}
+    {{ render_stats_card("Total Accommodation Requests", status_volume|map(attribute=1)|sum|default(0), "bi-tools", "success") }}
+    {{ render_stats_card("Approval Rate", approval_rate ~ "%", "bi-check-circle", "success") }}
+    {% if avg_approve_time is not none %}
+    {{ render_stats_card("Avg. Approval Time", avg_approve_time ~ "h", "bi-clock", "primary") }}
+    {% endif %}
+    {% elif chart_type == "issues" %}
+    {{ render_stats_card("Total Issues", status_volume|map(attribute=1)|sum|default(0), "bi-exclamation-triangle", "warning") }}
+    {{ render_stats_card("Me-too Votes", total_votes, "bi-hand-thumbs-up", "info") }}
+    {% if avg_resolve_time is not none %}
+    {{ render_stats_card("Avg. Resolution Time", avg_resolve_time ~ "h", "bi-clock", "primary") }}
+    {% endif %}
+    {% endif %}
+  </div>
+
+  <!-- Charts -->
+  <div class="grid grid-2">
+    <div class="card chart-card">
+      <div class="card-header">
+        <h3 class="card-title">Volume by Status</h3>
+      </div>
+      <div class="card-body">
+        <canvas id="statusChart" height="300"></canvas>
+      </div>
+    </div>
+    <div class="card chart-card">
+      <div class="card-header">
+        <h3 class="card-title">Volume by Category</h3>
+      </div>
+      <div class="card-body">
+        <canvas id="categoryChart" height="300"></canvas>
+      </div>
+    </div>
+  </div>
+
+  {% if chart_type == "interpreter" and office_volume %}
+  <div class="grid grid-1">
+    <div class="card chart-card">
+      <div class="card-header">
+        <h3 class="card-title">Volume by Office</h3>
+      </div>
+      <div class="card-body">
+        <canvas id="officeChart" height="300"></canvas>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if chart_type == "issues" and impact_volume %}
+  <div class="grid grid-2">
+    <div class="card chart-card">
+      <div class="card-header">
+        <h3 class="card-title">Volume by Impact Level</h3>
+      </div>
+      <div class="card-body">
+        <canvas id="impactChart" height="300"></canvas>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Data Tables -->
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Status Breakdown</h3>
+      </div>
+      <div class="card-body p-0">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Status</th>
+              <th class="text-end">Count</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for status, count in status_volume %}
+            <tr>
+              <td>
+                {% set status_var = status.value if status is not string else status %}
+                {% set variant_map = {'SUBMITTED': 'info', 'UNDER_REVIEW': 'warning', 'APPROVED': 'success', 'ASSIGNED': 'primary', 'IN_PROGRESS': 'info', 'COMPLETED': 'success', 'REJECTED': 'danger', 'CANCELLED': 'secondary', 'DRAFT': 'secondary', 'TRIAGED': 'warning', 'RESOLVED': 'success', 'VERIFIED': 'success'} %}
+                {{ badge(status_var, variant_map.get(status_var, 'default'))|safe }}
+              </td>
+              <td class="text-end">{{ count }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Category Breakdown</h3>
+      </div>
+      <div class="card-body p-0">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th class="text-end">Count</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for category, count in category_volume %}
+            <tr>
+              <td>{{ category }}</td>
+              <td class="text-end">{{ count }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const colors = {
+        primary: '#2563eb',
+        success: '#16a34a',
+        warning: '#f59e0b',
+        danger: '#dc2626',
+        info: '#0ea5e9',
+        secondary: '#64748b',
+    };
+
+    const statusColors = {
+        'DRAFT': colors.secondary,
+        'SUBMITTED': colors.info,
+        'UNDER_REVIEW': colors.warning,
+        'APPROVED': colors.success,
+        'ASSIGNED': colors.primary,
+        'IN_PROGRESS': colors.info,
+        'COMPLETED': colors.success,
+        'REJECTED': colors.danger,
+        'CANCELLED': colors.secondary,
+        'TRIAGED': colors.warning,
+        'RESOLVED': colors.success,
+        'VERIFIED': colors.success
+    };
+
+    // Status Chart
+    const statusCtx = document.getElementById('statusChart');
+    if (statusCtx) {
+        const statusData = {{ status_volume|tojson }};
+        new Chart(statusCtx, {
+            type: 'bar',
+            data: {
+                labels: statusData.map(d => d[0]),
+                datasets: [{
+                    label: 'Count',
+                    data: statusData.map(d => d[1]),
+                    backgroundColor: statusData.map(d => statusColors[d[0]] || colors.primary),
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: 'y',
+                plugins: { legend: { display: false } },
+                scales: { x: { beginAtZero: true } }
+            }
+        });
+    }
+
+    // Category Chart
+    const categoryCtx = document.getElementById('categoryChart');
+    if (categoryCtx) {
+        const categoryData = {{ category_volume|tojson }};
+        let chartColor = colors.primary;
+        if ('{{ chart_type }}' === 'interpreter') chartColor = colors.info;
+        else if ('{{ chart_type }}' === 'accommodation') chartColor = colors.success;
+        else if ('{{ chart_type }}' === 'issues') chartColor = colors.warning;
+
+        new Chart(categoryCtx, {
+            type: 'bar',
+            data: {
+                labels: categoryData.map(d => d[0]),
+                datasets: [{
+                    label: 'Count',
+                    data: categoryData.map(d => d[1]),
+                    backgroundColor: chartColor,
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: 'y',
+                plugins: { legend: { display: false } },
+                scales: { x: { beginAtZero: true } }
+            }
+        });
+    }
+
+    // Office Chart (Interpreter only)
+    const officeCtx = document.getElementById('officeChart');
+    if (officeCtx) {
+        const officeData = {{ office_volume|tojson }};
+        new Chart(officeCtx, {
+            type: 'bar',
+            data: {
+                labels: officeData.map(d => d[0]),
+                datasets: [{
+                    label: 'Count',
+                    data: officeData.map(d => d[1]),
+                    backgroundColor: colors.info,
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: 'y',
+                plugins: { legend: { display: false } },
+                scales: { x: { beginAtZero: true } }
+            }
+        });
+    }
+
+    // Impact Chart (Issues only)
+    const impactCtx = document.getElementById('impactChart');
+    if (impactCtx) {
+        const impactData = {{ impact_volume|tojson }};
+        const impactColors = {
+            'LOW': colors.success,
+            'MEDIUM': colors.warning,
+            'HIGH': colors.danger,
+            'CRITICAL': '#7c2d12'
+        };
+        new Chart(impactCtx, {
+            type: 'pie',
+            data: {
+                labels: impactData.map(d => d[0]),
+                datasets: [{
+                    data: impactData.map(d => d[1]),
+                    backgroundColor: impactData.map(d => impactColors[d[0]] || colors.primary),
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

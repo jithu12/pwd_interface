@@ -1,0 +1,9 @@
+{% extends "errors/error.html" %}
+{% block error_code_title %}401{% endblock %}
+{% block error_name_title %}Sign In Required{% endblock %}
+{% block error_code %}401{% endblock %}
+{% block error_heading %}Sign In Required{% endblock %}
+{% block error_message %}Please sign in with your account to access this page.{% endblock %}
+{% block error_icon %}shield-lock{% endblock %}
+{% block error_tone %}warning{% endblock %}
+{% block error_primary_action %}<a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-md"><svg class="icon" aria-hidden="true"><use xlink:href="#icon-box-arrow-in-right"></use></svg><span>Sign In</span></a>{% endblock %}

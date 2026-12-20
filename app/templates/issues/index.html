@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import render_stats_card, status_badge, empty_state, action_button, breadcrumb, badge with context %}
+
+{% block title %}Issue Reports — Accessibility Hub{% endblock %}
+
+{% block content %}
+<div class="page-container">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-header-content">
+      {{ breadcrumb([
+        {'label': 'Home', 'url': url_for('employee.home')},
+        {'label': 'Issue Reports', 'url': url_for('issues.index')},
+        {'label': 'My Reports'}
+      ]) }}
+      <h1 class="page-title">Issue Reports</h1>
+      <p class="page-subtitle">View and manage {% if current_user.has_permission('issue:coordinate') %}all{% else %}your{% endif %} accessibility issue reports</p>
+    </div>
+    {% if current_user.has_permission('issue:report') %}
+    <div class="page-header-actions">
+      {{ action_button(url_for('issues.create'), 'Report Issue', variant='primary', icon='plus') }}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Stats Row -->
+  {% if requests %}
+  <div class="stats-grid">
+    {{ render_stats_card('Total', requests|length, 'bi-list-ul', 'primary') }}
+    {{ render_stats_card('Open', (status_counts.get('reported', 0) + status_counts.get('triaged', 0) + status_counts.get('reopened', 0) + status_counts.get('assigned', 0) + status_counts.get('in_progress', 0)), 'bi-hourglass-split', 'info') }}
+    {{ render_stats_card('Resolved', (status_counts.get('resolved', 0) + status_counts.get('verified', 0)), 'bi-check-circle', 'success') }}
+    {% set ns = namespace(total_votes=0) %}
+    {% for req in requests %}
+      {% if req.issue_votes %}{% set ns.total_votes = ns.total_votes + req.issue_votes|length %}{% endif %}
+    {% endfor %}
+    {{ render_stats_card('Total Votes', ns.total_votes, 'hand-thumbs-up', 'brand') }}
+  </div>
+  {% endif %}
+
+  <!-- Requests Table -->
+  <div class="card section-card">
+    {% if requests %}
+    <div class="card-body p-0">
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Reference</th>
+              <th scope="col">Subject</th>
+              <th scope="col">Category</th>
+              <th scope="col">Affected System</th>
+              <th scope="col">Impact</th>
+              <th scope="col">Votes</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for req in requests %}
+            <tr>
+              <td>
+                <a href="{{ url_for('issues.detail', request_id=req.id) }}" class="fw-semibold text-decoration-none">{{ req.public_ref }}</a>
+              </td>
+              <td>
+                {{ req.subject.display_name }}
+                {% if req.requester_id != req.subject_id %}
+                <br><small class="text-muted">Reported by {{ req.requester.display_name }}</small>
+                {% endif %}
+              </td>
+              <td>
+                {% if req.issue_detail %}
+                {{ badge(req.issue_detail.category.value.replace('_', ' ').title(), 'secondary')|safe }}
+                {% else %}—{% endif %}
+              </td>
+              <td>{{ req.issue_detail.affected_system if req.issue_detail else '—' }}</td>
+              <td>
+                {% if req.issue_detail %}
+                {{ status_badge(req.issue_detail.impact_level.value, 'impact')|safe }}
+                {% else %}—{% endif %}
+              </td>
+              <td>
+                {% if req.issue_votes %}
+                {{ badge(req.issue_votes|length, 'primary')|safe }}
+                {% else %}
+                <span class="text-muted">0</span>
+                {% endif %}
+              </td>
+              <td>
+                {{ status_badge(req.status.value)|safe }}
+              </td>
+              <td class="text-end">
+                <a href="{{ url_for('issues.detail', request_id=req.id) }}" class="btn btn-sm btn-outline-primary">
+                  <svg class="icon" aria-hidden="true"><use xlink:href="#icon-eye"></use></svg>
+                  View
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% else %}
+    <div class="card-body text-center py-8">
+      {% if current_user.has_permission('issue:report') %}
+      {{ empty_state('bi-bug', 'No issue reports yet', 'Report your first accessibility issue.', url_for('issues.create'), 'Report Issue', 'large') }}
+      {% else %}
+      {{ empty_state('bi-bug', 'No issue reports yet', 'Accessibility issue reports will appear here once submitted.', size='large') }}
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

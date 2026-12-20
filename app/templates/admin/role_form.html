@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import action_button, breadcrumb with context %}
+
+{% block title %}{{ 'Edit Role' if role else 'Create Role' }} — Admin{% endblock %}
+
+{% block content %}
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-header-content">
+      {{ breadcrumb([
+        {'label': 'Home', 'url': url_for('employee.home')},
+        {'label': 'Admin', 'url': url_for('admin.index')},
+        {'label': 'Roles', 'url': url_for('admin.roles')},
+        {'label': 'Edit Role' if role else 'Create Role'}
+      ]) }}
+      <h1 class="page-title">{{ 'Edit Role' if role else 'Create Role' }}</h1>
+      <p class="page-subtitle">{{ 'Update role and its permissions' if role else 'Define a new role with specific permissions' }}</p>
+    </div>
+    <div class="page-header-actions">
+      {{ action_button(url_for('admin.roles'), 'Back to Roles', variant='outline-secondary', icon='arrow-left') }}
+    </div>
+  </div>
+
+  <form method="POST" class="needs-validation" novalidate style="max-width: 900px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+    <!-- Basic Information -->
+    <div class="card mb-5">
+      <div class="card-body">
+        <h3 class="text-xs text-tertiary text-uppercase ls-wide fw-medium mb-4">Basic Information</h3>
+        <div class="grid grid-2">
+          <div class="form-group">
+            <label for="name" class="form-label">Role Name <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="name" name="name" value="{{ role.name if role else '' }}" required {% if role %}readonly{% endif %} autocomplete="off">
+            {% if role %}
+            <div class="form-text">Role name cannot be changed after creation.</div>
+            {% endif %}
+          </div>
+
+          <div class="form-group">
+            <label for="description" class="form-label">Description</label>
+            <input type="text" class="form-control" id="description" name="description" value="{{ role.description if role else '' }}" autocomplete="off">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Permissions -->
+    <div class="card mb-5">
+      <div class="card-body">
+        <h3 class="text-xs text-tertiary text-uppercase ls-wide fw-medium mb-4">Permissions</h3>
+        <div class="grid grid-3">
+          {% for perm in permissions %}
+          <div class="card h-100 border-light">
+            <div class="card-body">
+              <label class="d-flex flex-column gap-1 cursor-pointer">
+                <input class="form-check-input" type="checkbox" name="permission_ids" value="{{ perm.id }}" id="perm_{{ perm.id }}" {% if role and perm.id in role_permission_ids %}checked{% endif %}>
+                <span class="fw-medium">{{ perm.name }}</span>
+                {% if perm.description %}
+                <span class="text-sm text-tertiary">{{ perm.description }}</span>
+                {% endif %}
+                {% if perm.category %}
+                <span class="text-xs text-brand fw-medium text-uppercase ls-wide">{{ perm.category }}</span>
+                {% endif %}
+              </label>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="d-flex gap-2 justify-content-end mt-4">
+      {{ action_button(url_for('admin.roles'), 'Cancel', variant='outline-secondary', icon='arrow-left') }}
+      <button type="submit" class="btn btn-primary">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-{{ 'check-lg' if role else 'plus-lg' }}"></use></svg>
+        {{ 'Save Changes' if role else 'Create Role' }}
+      </button>
+    </div>
+  </form>
+{% endblock %}

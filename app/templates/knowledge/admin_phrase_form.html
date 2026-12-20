@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import action_button with context %}
+
+{% block title %}{% if phrase %}Edit Phrase{% else %}New Phrase{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 700px; margin: 0 auto; padding: var(--space-6) var(--space-8);">
+  <div class="page-header">
+    <div class="page-header-content">
+      <h1 class="page-title">{% if phrase %}Edit Phrase{% else %}New Phrase{% endif %}</h1>
+    </div>
+    <div class="page-header-actions">
+      {{ action_button(url_for('knowledge.admin_phrases'), 'Back to List', variant='outline-secondary', icon='arrow-left') }}
+    </div>
+  </div>
+
+  <div class="card border-medium rounded-xl overflow-hidden bg-neutral-0">
+    <div class="card-body p-6">
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="form-group mb-5">
+          <label for="{{ form.category.id }}" class="form-label text-sm fw-semibold text-primary mb-2">{{ form.category.label }} <span class="text-danger">*</span></label>
+          {{ form.category(class="form-select" + (" is-invalid" if form.category.errors else ""), aria_required="true") }}
+          {% if form.category.errors %}
+          <div class="form-error text-xs text-danger mt-1">{{ form.category.errors[0] }}</div>
+          {% endif %}
+        </div>
+
+        <div class="form-group mb-5">
+          <label for="{{ form.phrase_text.id }}" class="form-label text-sm fw-semibold text-primary mb-2">{{ form.phrase_text.label }} <span class="text-danger">*</span></label>
+          {{ form.phrase_text(class="form-control" + (" is-invalid" if form.phrase_text.errors else ""), aria_required="true", rows="3") }}
+          {% if form.phrase_text.errors %}
+          <div class="form-error text-xs text-danger mt-1">{{ form.phrase_text.errors[0] }}</div>
+          {% endif %}
+        </div>
+
+        <div class="form-group form-check mb-5">
+          {{ form.is_shared(class="form-check-input" + (" is-invalid" if form.is_shared.errors else "")) }}
+          {{ form.is_shared.label(class="form-check-label text-sm text-primary") }}
+          {% if form.is_shared.errors %}
+          <div class="form-error text-xs text-danger mt-1">{{ form.is_shared.errors[0] }}</div>
+          {% endif %}
+        </div>
+
+        <div class="d-flex gap-2 flex-wrap pt-4 border-top border-light mt-2">
+          <button type="submit" class="btn btn-primary">
+            <svg class="icon" aria-hidden="true"><use xlink:href="#icon-save"></use></svg>{% if phrase %}Save Changes{% else %}Create Phrase{% endif %}
+          </button>
+          <a href="{{ url_for('knowledge.admin_phrases') }}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

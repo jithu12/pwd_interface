@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import action_button, breadcrumb with context %}
+
+{% block title %}Fire Alarm — Admin{% endblock %}
+
+{% block content %}
+<div class="page-container">
+  <div class="page-header">
+    <div class="page-header-content">
+      {{ breadcrumb([
+        {'label': 'Home', 'url': url_for('employee.home')},
+        {'label': 'Admin', 'url': url_for('admin.index')},
+        {'label': 'Fire Alarm'}
+      ]) }}
+      <h1 class="page-title">Fire Alarm</h1>
+    </div>
+    <div class="page-header-actions">
+      {{ action_button(url_for('admin.index'), 'Back to Admin', variant='outline-secondary', icon='arrow-left') }}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-body text-center" style="padding: var(--space-12) var(--space-6);">
+      <div class="d-inline-flex align-items-center justify-content-center bg-danger-subtle text-danger rounded-2xl mb-4" style="width: 64px; height: 64px;">
+        <svg class="icon" style="width: 32px; height: 32px;" aria-hidden="true"><use xlink:href="#icon-exclamation-triangle"></use></svg>
+      </div>
+      <h2 class="mb-2">Fire Alarm</h2>
+      <p class="text-secondary mb-0" style="font-size: var(--font-size-md);">Coming soon.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

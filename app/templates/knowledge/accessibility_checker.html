@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import video_grid, video_grid_styles, breadcrumb, action_button with context %}
+
+{% block title %}Accessibility Checker — Accessibility Hub{% endblock %}
+
+{% block extra_css %}
+{{ video_grid_styles() }}
+{% endblock %}
+
+{% block content %}
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-header-content">
+      {{ breadcrumb([
+        {'label': 'Home', 'url': url_for('employee.home')},
+        {'label': 'Learn & Explore', 'url': url_for('knowledge.index')},
+        {'label': 'Accessibility Checker'}
+      ]) }}
+      <h1 class="page-title">Accessibility Checker</h1>
+      <p class="page-subtitle">Video tutorials and guides for the Accessibility Checker tool</p>
+    </div>
+    <div class="page-header-actions">
+      {% if current_user.has_permission('media:upload') %}
+      {{ action_button(url_for('media.upload'), 'Upload Video', variant='primary', icon='upload') }}
+      {% endif %}
+    </div>
+  </div>
+
+  {{ video_grid(
+    videos=videos,
+    category_name="Accessibility Checker Videos",
+    empty_message="No Accessibility Checker videos yet",
+    empty_subtext="Videos coming soon. Media coordinators can upload Accessibility Checker tool tutorial videos.",
+    action_url=url_for('media.upload'),
+    action_text="Upload Video",
+    cta_permission="media:upload"
+  ) }}
+{% endblock %}

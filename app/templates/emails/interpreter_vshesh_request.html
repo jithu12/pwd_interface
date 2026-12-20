@@ -1,0 +1,80 @@
+{% extends "emails/_base.html" %}
+{% block title %}Interpreter Booking Request — {{ req.public_ref }}{% endblock %}
+{% block header_badge %}
+  <span style="display:inline-block; background-color:#dbeafe; color:#1e40af; font-size:11px; font-weight:600; padding:4px 10px; border-radius:999px;">{{ req.public_ref }}</span>
+{% endblock %}
+{% block body %}
+  <h1 style="margin:0 0 8px; font-size:20px; font-weight:700; color:#111827;">Interpreter Booking Request</h1>
+  <p style="margin:0 0 20px; font-size:14px; color:#4b5563; line-height:1.6;">
+    Hello V-Shesh Team,<br>
+    Please arrange an interpreter for the following meeting and reply with confirmation details referencing <strong>{{ req.public_ref }}</strong>.
+  </p>
+
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border:1px solid #e5e7eb; border-radius:8px; overflow:hidden; margin-bottom:20px; font-size:13px;">
+    <tr>
+      <td style="background-color:#f9fafb; padding:10px 14px; font-weight:600; color:#374151; width:38%; border-bottom:1px solid #e5e7eb;">Reference</td>
+      <td style="padding:10px 14px; color:#111827; font-family: monospace; font-weight:600; border-bottom:1px solid #e5e7eb;">{{ req.public_ref }}</td>
+    </tr>
+    <tr>
+      <td style="background-color:#f9fafb; padding:10px 14px; font-weight:600; color:#374151; border-bottom:1px solid #e5e7eb;">Employee</td>
+      <td style="padding:10px 14px; color:#111827; border-bottom:1px solid #e5e7eb;">{{ employee.display_name }} ({{ employee.email }})</td>
+    </tr>
+    <tr>
+      <td style="background-color:#f9fafb; padding:10px 14px; font-weight:600; color:#374151; border-bottom:1px solid #e5e7eb;">Meeting Title</td>
+      <td style="padding:10px 14px; color:#111827; border-bottom:1px solid #e5e7eb;">{{ detail.meeting_title }}</td>
+    </tr>
+    <tr>
+      <td style="background-color:#f9fafb; padding:10px 14px; font-weight:600; color:#374151; border-bottom:1px solid #e5e7eb;">Date &amp; Time</td>
+      <td style="padding:10px 14px; color:#111827; border-bottom:1px solid #e5e7eb;">{{ detail.meeting_date.strftime('%A, %B %d, %Y') }}<br>{{ detail.start_time.strftime('%H:%M') }} – {{ detail.end_time.strftime('%H:%M') if detail.end_time else 'TBD' }} ({{ detail.timezone }})</td>
+    </tr>
+    <tr>
+      <td style="background-color:#f9fafb; padding:10px 14px; font-weight:600; color:#374151; border-bottom:1px solid #e5e7eb;">Duration</td>
+      <td style="padding:10px 14px; color:#111827; border-bottom:1px solid #e5e7eb;">{{ detail.duration_minutes or 'TBD' }} minutes</td>
+    </tr>
+    <tr>
+      <td style="background-color:#f9fafb; padding:10px 14px; font-weight:600; color:#374151; border-bottom:1px solid #e5e7eb;">Office &amp; Mode</td>
+      <td style="padding:10px 14px; color:#111827; border-bottom:1px solid #e5e7eb;">{{ detail.sg_office.value.title() }} &middot; <strong>{{ detail.meeting_mode.value.title() }}</strong></td>
+    </tr>
+    <tr>
+      <td style="background-color:#f9fafb; padding:10px 14px; font-weight:600; color:#374151; border-bottom:1px solid #e5e7eb;">Support Type</td>
+      <td style="padding:10px 14px; color:#111827; border-bottom:1px solid #e5e7eb;">{{ detail.support_type.value.upper() }} ({{ detail.meeting_category.value.replace('_', ' ').title() }})</td>
+    </tr>
+    {% if detail.meeting_mode.value == 'online' %}
+    <tr>
+      <td style="background-color:#f9fafb; padding:10px 14px; font-weight:600; color:#374151;{% if detail.preferred_interpreter_name or detail.agenda or detail.preparation_notes %} border-bottom:1px solid #e5e7eb;{% endif %}">Meeting Link</td>
+      <td style="padding:10px 14px; color:#111827;{% if detail.preferred_interpreter_name or detail.agenda or detail.preparation_notes %} border-bottom:1px solid #e5e7eb;{% endif %}">{{ detail.meeting_link or 'To be shared separately' }}</td>
+    </tr>
+    {% else %}
+    <tr>
+      <td style="background-color:#f9fafb; padding:10px 14px; font-weight:600; color:#374151;{% if detail.preferred_interpreter_name or detail.agenda or detail.preparation_notes %} border-bottom:1px solid #e5e7eb;{% endif %}">Venue Location</td>
+      <td style="padding:10px 14px; color:#111827;{% if detail.preferred_interpreter_name or detail.agenda or detail.preparation_notes %} border-bottom:1px solid #e5e7eb;{% endif %}">
+        {{ detail.venue_building or 'TBD' }}{% if detail.venue_floor_room %}, {{ detail.venue_floor_room }}{% endif %}
+        {% if detail.venue_address %}<br><span style="color:#6b7280; font-size:12px;">{{ detail.venue_address }}</span>{% endif %}
+        {% if detail.venue_arrival_instructions %}<br><span style="color:#6b7280; font-size:12px;">Arrival: {{ detail.venue_arrival_instructions }}</span>{% endif %}
+      </td>
+    </tr>
+    {% endif %}
+    {% if detail.preferred_interpreter_name %}
+    <tr>
+      <td style="background-color:#f9fafb; padding:10px 14px; font-weight:600; color:#374151;{% if detail.agenda or detail.preparation_notes %} border-bottom:1px solid #e5e7eb;{% endif %}">Preferred Interpreter</td>
+      <td style="padding:10px 14px; color:#111827;{% if detail.agenda or detail.preparation_notes %} border-bottom:1px solid #e5e7eb;{% endif %}">{{ detail.preferred_interpreter_name }}</td>
+    </tr>
+    {% endif %}
+    {% if detail.agenda %}
+    <tr>
+      <td style="background-color:#f9fafb; padding:10px 14px; font-weight:600; color:#374151;{% if detail.preparation_notes %} border-bottom:1px solid #e5e7eb;{% endif %}">Agenda</td>
+      <td style="padding:10px 14px; color:#111827; white-space:pre-line;{% if detail.preparation_notes %} border-bottom:1px solid #e5e7eb;{% endif %}">{{ detail.agenda }}</td>
+    </tr>
+    {% endif %}
+    {% if detail.preparation_notes %}
+    <tr>
+      <td style="background-color:#f9fafb; padding:10px 14px; font-weight:600; color:#374151;">Preparation Notes</td>
+      <td style="padding:10px 14px; color:#111827; white-space:pre-line;">{{ detail.preparation_notes }}</td>
+    </tr>
+    {% endif %}
+  </table>
+
+  <div style="background-color:#eff6ff; border-left:4px solid #1d4ed8; padding:12px 16px; border-radius:4px; font-size:13px; color:#1e3a8a; line-height:1.5;">
+    <strong>Action Requested:</strong> Please confirm interpreter availability and share the approval reference{% if detail.meeting_mode.value == 'offline' %} along with the interpreter's full name for our security gate-pass{% endif %}.
+  </div>
+{% endblock %}

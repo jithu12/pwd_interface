@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import action_button, breadcrumb, badge with context %}
+
+{% block title %}Edit Video — {{ media.title or media.original_filename }}{% endblock %}
+
+{% block extra_css %}
+<style>
+  .form-section { margin-bottom: var(--space-6); padding-bottom: var(--space-6); border-bottom: 1px solid var(--color-border-light); }
+  .form-section:last-of-type { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .form-section-title { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: var(--space-4); }
+  .current-file-info { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); background: var(--color-neutral-50); border: 1px solid var(--color-border-light); border-radius: var(--radius-md); }
+  .current-file-info svg { width: 32px; height: 32px; color: var(--color-brand); }
+  .current-file-details { flex: 1; }
+  .current-file-name { font-weight: var(--font-weight-medium); }
+  .current-file-meta { font-size: var(--font-size-sm); color: var(--color-text-tertiary); }
+</style>
+{% endblock %}
+
+{% block content %}
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-header-content">
+      {{ breadcrumb([
+        {'label': 'Home', 'url': url_for('employee.home')},
+        {'label': 'Media Library', 'url': url_for('media.library')},
+        {'label': media.title or media.original_filename, 'url': url_for('media.detail', media_id=media.id)},
+        {'label': 'Edit'}
+      ]) }}
+      <h1 class="page-title">Edit Video</h1>
+      <p class="page-subtitle">Update video metadata and publication status</p>
+    </div>
+    <div class="page-header-actions">
+      {{ action_button(url_for('media.detail', media_id=media.id), 'Back to Preview', variant='outline-secondary', icon='arrow-left') }}
+    </div>
+  </div>
+
+  <form method="POST" class="needs-validation" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+    <!-- Current File Info -->
+    <div class="card section-card mb-5">
+      <div class="card-body">
+        <div class="form-section">
+          <div class="form-section-title">Current File</div>
+          <div class="current-file-info">
+            <svg class="icon" aria-hidden="true"><use xlink:href="#icon-file-earmark-play"></use></svg>
+            <div class="current-file-details">
+              <div class="current-file-name">{{ media.original_filename }}</div>
+              <div class="current-file-meta">{{ media.formatted_size }} · {{ media.formatted_duration }} {% if media.width and media.height %}· {{ media.width }}×{{ media.height }}{% endif %}</div>
+            </div>
+            <span class="badge {% if media.is_published %}badge-success{% else %}badge-warning{% endif %}">
+              {% if media.is_published %}<svg class="icon" style="width: 12px; height: 12px;" aria-hidden="true"><use xlink:href="#icon-check-circle"></use></svg>Published{% else %}<svg class="icon" style="width: 12px; height: 12px;" aria-hidden="true"><use xlink:href="#icon-hourglass"></use></svg>Draft{% endif %}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Metadata Section -->
+    <div class="card section-card mb-5">
+      <div class="card-body">
+        <div class="form-section">
+          <div class="form-section-title">Metadata</div>
+          <div class="form-grid form-grid-2">
+            <div class="form-group">
+              <label for="title" class="form-label">Title (optional)</label>
+              <input type="text" class="form-control" id="title" name="title" placeholder="Video title" value="{{ media.title or '' }}">
+              <div class="form-text">Leave blank to use original filename</div>
+            </div>
+            <div class="form-group">
+              <label for="video_category" class="form-label">Video Category</label>
+              {% set cur_cat = media.video_category.value if media.video_category is not string else media.video_category %}
+              <select class="form-select" id="video_category" name="video_category">
+                <option value="general" {% if cur_cat == 'general' %}selected{% endif %}>General</option>
+                <optgroup label="Accessibility Toolkit">
+                  <option value="toolkit_teams" {% if cur_cat == 'toolkit_teams' %}selected{% endif %}>Teams</option>
+                  <option value="toolkit_windows" {% if cur_cat == 'toolkit_windows' %}selected{% endif %}>Windows</option>
+                  <option value="toolkit_m365" {% if cur_cat == 'toolkit_m365' %}selected{% endif %}>Microsoft 365</option>
+                  <option value="toolkit_everyday" {% if cur_cat == 'toolkit_everyday' %}selected{% endif %}>Everyday Tools</option>
+                </optgroup>
+                <option value="interpreter" {% if cur_cat == 'interpreter' %}selected{% endif %}>Interpreter / V-Shesh</option>
+                <option value="isl_basics" {% if cur_cat == 'isl_basics' %}selected{% endif %}>ISL Basics</option>
+                <option value="accessibility_checker" {% if cur_cat == 'accessibility_checker' %}selected{% endif %}>Accessibility Checker</option>
+              </select>
+              <div class="form-text">Select where this video will appear</div>
+            </div>
+            <div class="form-group">
+              <label for="is_published" class="form-label">Publication Status</label>
+              <select class="form-select" id="is_published" name="is_published">
+                <option value="0" {% if not media.is_published %}selected{% endif %}>No - Keep as draft</option>
+                <option value="1" {% if media.is_published %}selected{% endif %}>Yes - Publish immediately</option>
+              </select>
+            </div>
+            <div class="form-group form-group-full">
+              <label for="description" class="form-label">Description (optional)</label>
+              <textarea class="form-control" id="description" name="description" placeholder="Video description" style="height: 100px;" rows="3">{{ media.description or '' }}</textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="actions-bar">
+      {{ action_button(url_for('media.detail', media_id=media.id), 'Cancel', variant='outline-secondary', icon='arrow-left') }}
+      <button type="submit" class="btn btn-primary">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-check-lg"></use></svg>
+        Save Changes
+      </button>
+    </div>
+  </form>
+{% endblock %}

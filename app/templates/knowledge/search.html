@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import empty_state, action_button with context %}
+
+{% block title %}Search{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 900px; margin: 0 auto; padding: var(--space-6) var(--space-8);">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-header-content">
+      <h1 class="page-title">Search</h1>
+    </div>
+    <div class="page-header-actions">
+      {{ action_button(url_for('knowledge.index'), 'Back to Toolkit', variant='outline-secondary', icon='arrow-left') }}
+    </div>
+  </div>
+
+  <!-- Search Form -->
+  <form method="get" class="d-flex gap-2" style="max-width: 640px; margin-bottom: var(--space-6);">
+    <input type="text" class="form-control flex-grow-1" name="q" value="{{ query }}" placeholder="Search guides and phrases..." aria-label="Search" style="padding: var(--space-3) var(--space-4); font-size: var(--font-size-md);">
+    <button type="submit" class="btn btn-primary btn-lg">
+      <svg class="icon" aria-hidden="true"><use xlink:href="#icon-search"></use></svg>Search
+    </button>
+  </form>
+
+  {% if query %}
+  <!-- Results Header -->
+  <div class="d-flex flex-wrap gap-2 align-items-center mb-4">
+    <span class="badge bg-brand-100 text-brand-dark text-sm fw-medium px-3 py-1 rounded-full">Results for: "{{ query }}"</span>
+    <span class="badge bg-neutral-100 text-secondary text-sm fw-medium px-3 py-1 rounded-full">{{ (guides|length) + (phrases|length) }} results</span>
+  </div>
+
+  <!-- Guides Results -->
+  {% if guides %}
+  <div class="mb-5">
+    <h2 class="text-lg fw-semibold mb-3 d-flex align-items-center gap-2">
+      <svg class="icon" aria-hidden="true" style="color: var(--color-brand); font-size: 1.1rem;"><use xlink:href="#icon-book"></use></svg>Guides ({{ guides|length }})
+    </h2>
+    <div class="card border-medium rounded-lg overflow-hidden">
+      {% for guide in guides %}
+      <a href="{{ url_for('knowledge.guide_detail', slug=guide.slug) }}" class="d-flex justify-content-between align-items-center p-4 p-sm-5 border-bottom border-light last:border-0 text-decoration-none text-inherit transition-colors hover:bg-neutral-50">
+        <div class="d-flex flex-column gap-1">
+          <span class="text-md fw-medium text-primary">{{ guide.title }}</span>
+          <span class="badge bg-brand-100 text-brand-dark text-xs fw-semibold px-2 py-1 rounded-full text-uppercase" style="letter-spacing: 0.05em; width: fit-content;">{{ guide.category.title() }}</span>
+        </div>
+        <svg class="icon" aria-hidden="true" style="color: var(--color-text-tertiary); font-size: 0.9rem; flex-shrink: 0; margin-left: var(--space-3);"><use xlink:href="#icon-chevron-right"></use></svg>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Phrases Results -->
+  {% if phrases %}
+  <div class="mb-5">
+    <h2 class="text-lg fw-semibold mb-3 d-flex align-items-center gap-2">
+      <svg class="icon" aria-hidden="true" style="color: var(--color-brand); font-size: 1.1rem;"><use xlink:href="#icon-chat-dots"></use></svg>Phrases ({{ phrases|length }})
+    </h2>
+    <div class="card border-medium rounded-lg overflow-hidden">
+      {% for phrase in phrases %}
+      <div class="p-4 p-sm-5 border-bottom border-light last:border-0">
+        <div class="d-flex justify-content-between align-items-center w-100">
+          <div class="d-flex flex-column gap-1">
+            <span class="text-md fw-medium text-primary">{{ phrase.phrase_text }}</span>
+            <span class="text-sm text-tertiary">{{ phrase.category.replace('_', ' ').title() }}</span>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-phrase="{{ phrase.phrase_text }}" aria-label="Copy phrase to clipboard" style="flex-shrink: 0; margin-left: var(--space-3);">
+            <svg class="icon" aria-hidden="true"><use xlink:href="#icon-clipboard"></use></svg>Copy
+          </button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- No Results -->
+  {% if not guides and not phrases %}
+  <div class="text-center py-10 px-6">
+    {{ empty_state('search', 'No results found', 'Try different keywords or browse the <a href="' + url_for('knowledge.index') + '" class="text-brand underline">Accessibility Toolkit</a>.') }}
+  </div>
+  {% endif %}
+
+  {% else %}
+  <!-- Initial State -->
+  <div class="text-center py-10 px-6">
+    {{ empty_state('search', 'Search Accessibility Resources', 'Enter a keyword to search guides and communication phrases.') }}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function() {
+    'use strict';
+    document.addEventListener('click', function(e) {
+      const btn = e.target.closest('[data-phrase]');
+      if (!btn) return;
+
+      const phrase = btn.dataset.phrase;
+      if (!phrase) return;
+
+      navigator.clipboard.writeText(phrase).then(function() {
+        const originalHTML = btn.innerHTML;
+        btn.innerHTML = '<svg class="icon" aria-hidden="true"><use xlink:href="#icon-check"></use></svg><span>Copied!</span>';
+        btn.classList.add('btn-success');
+        btn.classList.remove('btn-outline-secondary');
+        setTimeout(function() {
+          btn.innerHTML = originalHTML;
+          btn.classList.remove('btn-success');
+          btn.classList.add('btn-outline-secondary');
+        }, 1500);
+      });
+    });
+  })();
+</script>
+{% endblock %}

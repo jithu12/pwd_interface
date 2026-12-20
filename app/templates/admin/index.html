@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import stats_card, breadcrumb with context %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-container">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Admin Dashboard</h1>
+      <p class="page-subtitle">System administration and monitoring</p>
+    </div>
+  </header>
+
+  <!-- Stats Cards -->
+  <div class="grid grid-4 mb-6">
+    {{ stats_card("Total Users", total_users, icon="people", variant="primary", trend=active_users, trend_label="active") }}
+    {{ stats_card("Active Users", active_users, icon="person-check", variant="success") }}
+    {{ stats_card("Teams", total_teams, icon="building", variant="info") }}
+    {{ stats_card("Roles", total_roles, icon="shield", variant="warning") }}
+  </div>
+
+  <div class="grid grid-2 mb-6">
+    {{ stats_card("Total Requests", total_requests, icon="inbox", variant="secondary") }}
+    {{ stats_card("Open Requests", open_requests, icon="hourglass", variant="warning") }}
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="grid mb-6" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+    <div class="card h-100 text-center">
+      <div class="card-body p-6">
+        <div class="d-inline-flex align-items-center justify-content-center bg-brand-subtle text-brand rounded-2xl mb-4" style="width: 56px; height: 56px;">
+          <svg class="icon" style="width: 28px; height: 28px;" aria-hidden="true"><use xlink:href="#icon-people-add"></use></svg>
+        </div>
+        <h5 class="mb-2">Manage Users</h5>
+        <p class="text-sm text-secondary mb-4">Create, edit, and deactivate users</p>
+        <a href="{{ url_for('admin.users') }}" class="btn btn-primary">Open</a>
+      </div>
+    </div>
+    <div class="card h-100 text-center">
+      <div class="card-body p-6">
+        <div class="d-inline-flex align-items-center justify-content-center bg-success-subtle text-success rounded-2xl mb-4" style="width: 56px; height: 56px;">
+          <svg class="icon" style="width: 28px; height: 28px;" aria-hidden="true"><use xlink:href="#icon-shield-check"></use></svg>
+        </div>
+        <h5 class="mb-2">Manage Roles</h5>
+        <p class="text-sm text-secondary mb-4">Configure roles and permissions</p>
+        <a href="{{ url_for('admin.roles') }}" class="btn btn-success">Open</a>
+      </div>
+    </div>
+    <div class="card h-100 text-center">
+      <div class="card-body p-6">
+        <div class="d-inline-flex align-items-center justify-content-center bg-info-subtle text-info rounded-2xl mb-4" style="width: 56px; height: 56px;">
+          <svg class="icon" style="width: 28px; height: 28px;" aria-hidden="true"><use xlink:href="#icon-building-add"></use></svg>
+        </div>
+        <h5 class="mb-2">Manage Teams</h5>
+        <p class="text-sm text-secondary mb-4">Teams, managers &amp; members</p>
+        <a href="{{ url_for('admin.teams') }}" class="btn btn-info">Open</a>
+      </div>
+    </div>
+    <div class="card h-100 text-center">
+      <div class="card-body p-6">
+        <div class="d-inline-flex align-items-center justify-content-center bg-brand-subtle text-brand rounded-2xl mb-4" style="width: 56px; height: 56px;">
+          <svg class="icon" style="width: 28px; height: 28px;" aria-hidden="true"><use xlink:href="#icon-person-plus"></use></svg>
+        </div>
+        <h5 class="mb-2">Buddy Assignments</h5>
+        <p class="text-sm text-secondary mb-4">Pair buddies with employees</p>
+        <a href="{{ url_for('admin.buddies') }}" class="btn btn-primary">Open</a>
+      </div>
+    </div>
+    <div class="card h-100 text-center">
+      <div class="card-body p-6">
+        <div class="d-inline-flex align-items-center justify-content-center bg-warning-subtle text-warning rounded-2xl mb-4" style="width: 56px; height: 56px;">
+          <svg class="icon" style="width: 28px; height: 28px;" aria-hidden="true"><use xlink:href="#icon-envelope-check"></use></svg>
+        </div>
+        <h5 class="mb-2">Email Outbox</h5>
+        <p class="text-sm text-secondary mb-4">Monitor and retry emails</p>
+        <a href="{{ url_for('admin.email_outbox') }}" class="btn btn-warning">Open</a>
+      </div>
+    </div>
+    <div class="card h-100 text-center">
+      <div class="card-body p-6">
+        <div class="d-inline-flex align-items-center justify-content-center bg-danger-subtle text-danger rounded-2xl mb-4" style="width: 56px; height: 56px;">
+          <svg class="icon" style="width: 28px; height: 28px;" aria-hidden="true"><use xlink:href="#icon-exclamation-triangle"></use></svg>
+        </div>
+        <h5 class="mb-2">Fire Alarm</h5>
+        <p class="text-sm text-secondary mb-4">Coming soon.</p>
+        <a href="{{ url_for('admin.fire_alarm') }}" class="btn btn-danger">Open</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Audit Logs -->
+  <div class="card mb-6">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <h5 class="mb-0">Recent Audit Logs</h5>
+      <a href="{{ url_for('admin.audit_logs') }}" class="btn btn-sm btn-outline-secondary">View All</a>
+    </div>
+    <div class="card-body p-0">
+      {% if recent_audits %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>User</th>
+              <th>Action</th>
+              <th>Entity</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for audit in recent_audits %}
+            <tr>
+              <td class="text-sm text-secondary text-nowrap">{{ audit.created_at.strftime('%b %d, %Y %H:%M') }}</td>
+              <td>{{ audit.actor.display_name if audit.actor else 'System' }}</td>
+              <td>
+                {% set action_variant = {
+                  'create': 'success', 'approve': 'success', 'login': 'success',
+                  'update': 'warning', 'assign': 'warning', 'logout': 'warning',
+                  'delete': 'danger', 'reject': 'danger'
+                } %}
+                <span class="badge badge-{{ action_variant.get(audit.action|lower, 'default') }} text-capitalize">{{ audit.action.replace('_', ' ') }}</span>
+              </td>
+              <td class="text-sm text-secondary">{{ audit.resource_type }} {% if audit.resource_id %}#{{ (audit.resource_id|string)[:8] }}{% endif %}</td>
+              <td class="text-truncate" style="max-width: 300px;">{{ audit.new_value or audit.old_value or '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state empty-state-lg">
+        <div class="empty-state-icon" aria-hidden="true"><svg class="icon" style="width: 48px; height: 48px;"><use xlink:href="#icon-journal-text"></use></svg></div>
+        <h3 class="empty-state-title">No audit logs yet</h3>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Pending Emails -->
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <h5 class="mb-0">Pending Emails (Outbox)</h5>
+      <a href="{{ url_for('admin.email_outbox') }}" class="btn btn-sm btn-outline-secondary">View All</a>
+    </div>
+    <div class="card-body p-0">
+      {% if pending_emails %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Recipient</th>
+              <th>Subject</th>
+              <th>Status</th>
+              <th>Retries</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for email in pending_emails %}
+            <tr>
+              <td class="text-sm text-secondary text-nowrap">{{ email.created_at.strftime('%b %d, %Y %H:%M') }}</td>
+              <td class="text-truncate" style="max-width: 240px;">{{ email.to_addresses }}</td>
+              <td class="text-truncate" style="max-width: 300px;">{{ email.subject }}</td>
+              <td>
+                {% set est = email.status.value if email.status is not string else email.status %}
+                {{ badge(est, {'pending': 'warning', 'sent': 'success', 'failed': 'danger'}) }}
+              </td>
+              <td class="text-sm text-secondary">{{ email.attempts }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state empty-state-lg">
+        <div class="empty-state-icon" aria-hidden="true"><svg class="icon" style="width: 48px; height: 48px;"><use xlink:href="#icon-envelope"></use></svg></div>
+        <h3 class="empty-state-title">No pending emails</h3>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

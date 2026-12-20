@@ -1,0 +1,664 @@
+{% extends "base.html" %}
+
+{% block title %}{{ request.public_ref }} — Issue Report{% endblock %}
+
+{% block extra_css %}
+<style>
+  .detail-header { margin-bottom: var(--space-6); }
+  .detail-breadcrumb { margin-bottom: var(--space-3); }
+  .detail-breadcrumb .breadcrumb { background: transparent; padding: 0; margin: 0; font-size: var(--font-size-sm); }
+  .detail-breadcrumb .breadcrumb-item + .breadcrumb-item::before { color: var(--color-text-tertiary); content: "/"; }
+  .detail-breadcrumb .breadcrumb-item a { color: var(--color-text-secondary); text-decoration: none; }
+  .detail-breadcrumb .breadcrumb-item a:hover { color: var(--color-brand); text-decoration: underline; }
+  .detail-breadcrumb .breadcrumb-item.active { color: var(--color-text-tertiary); }
+  .detail-title { font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); margin: 0; }
+
+  .stat-card {
+    border: 1px solid var(--color-border-medium);
+    border-radius: var(--radius-xl);
+    transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
+    height: 100%;
+  }
+  .stat-card:hover { box-shadow: var(--shadow-md); border-color: var(--color-brand-200); }
+  .stat-card .card-body { padding: var(--space-5); }
+  .stat-label { font-size: var(--font-size-sm); color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; font-weight: var(--font-weight-medium); margin-bottom: var(--space-2); }
+  .stat-value { font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); line-height: 1.3; }
+
+  .badge-status {
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-full);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    text-transform: capitalize;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .badge-status::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .status-reported { color: var(--color-brand); background: var(--color-brand-100); }
+  .status-triaged, .status-reopened { color: var(--color-warning); background: var(--color-warning-100); }
+  .status-assigned, .status-in_progress { color: var(--color-info); background: var(--color-info-100); }
+  .status-resolved, .status-verified { color: var(--color-success); background: var(--color-success-100); }
+  .status-cancelled { color: var(--color-neutral-500); background: var(--color-neutral-100); }
+
+  .priority-urgent { color: var(--color-danger); background: var(--color-danger-100); }
+  .priority-high { color: var(--color-warning); background: var(--color-warning-100); }
+  .priority-medium { color: var(--color-info); background: var(--color-info-100); }
+  .priority-low { color: var(--color-success); background: var(--color-success-100); }
+
+  .impact-critical { color: var(--color-danger); background: var(--color-danger-100); }
+  .impact-high { color: var(--color-warning); background: var(--color-warning-100); }
+  .impact-medium { color: var(--color-info); background: var(--color-info-100); }
+  .impact-low { color: var(--color-success); background: var(--color-success-100); }
+
+  .section-card {
+    border: 1px solid var(--color-border-medium);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    margin-bottom: var(--space-5);
+  }
+  .section-card .card-header {
+    background: var(--color-neutral-50);
+    border-bottom: 1px solid var(--color-border-light);
+    padding: var(--space-4) var(--space-5);
+  }
+  .section-card .card-header h2 { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); margin: 0; display: flex; align-items: center; gap: var(--space-2); }
+  .section-card .card-header i { color: var(--color-brand); font-size: 1.1rem; }
+  .section-card .card-body { padding: var(--space-5); }
+
+  .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: var(--space-4); }
+  .detail-field { display: flex; flex-direction: column; gap: var(--space-1); }
+  .detail-field.full-width { grid-column: 1 / -1; }
+  .detail-field label { font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; }
+  .detail-field .value { font-size: var(--font-size-sm); color: var(--color-text-primary); }
+  .detail-field .muted { color: var(--color-text-tertiary); font-style: italic; }
+
+  .resolution-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--space-4); }
+  .resolution-item {
+    padding: var(--space-4);
+    background: var(--color-neutral-50);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-lg);
+  }
+  .resolution-item label { font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: var(--space-2); display: block; }
+  .resolution-item .value { font-size: var(--font-size-sm); color: var(--color-text-primary); font-weight: var(--font-weight-medium); }
+  .resolution-item .meta { font-size: var(--font-size-xs); color: var(--color-text-tertiary); margin-top: var(--space-1); }
+
+  .actions-grid { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .btn { padding: var(--space-2) var(--space-4); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+  .btn i { font-size: 1.1rem; }
+
+  .timeline { position: relative; padding-left: var(--space-6); }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 6px;
+    bottom: 6px;
+    width: 2px;
+    background: var(--color-border-light);
+  }
+  .timeline-item {
+    position: relative;
+    padding-bottom: var(--space-5);
+    padding-left: 0;
+  }
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: calc(-1 * var(--space-6) + 1px);
+    top: 4px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--color-white);
+    border: 2px solid var(--color-border-strong);
+    z-index: 1;
+  }
+  .timeline-item.current::before { background: var(--color-brand); border-color: var(--color-brand); }
+  .timeline-item.done::before { background: var(--color-success); border-color: var(--color-success); }
+  .timeline-time { font-size: var(--font-size-xs); color: var(--color-text-tertiary); margin-bottom: var(--space-1); }
+  .timeline-title { font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); color: var(--color-text-primary); margin-bottom: var(--space-1); }
+  .timeline-desc { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+
+  .comments-list { display: flex; flex-direction: column; gap: var(--space-4); }
+  .comment-item {
+    padding: var(--space-4);
+    background: var(--color-neutral-50);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-lg);
+  }
+  .comment-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-2); }
+  .comment-author { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
+  .comment-meta { font-size: var(--font-size-xs); color: var(--color-text-tertiary); }
+  .comment-body { font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 1.6; }
+
+  .sidebar-card {
+    border: 1px solid var(--color-border-medium);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    margin-bottom: var(--space-5);
+  }
+  .sidebar-card .card-header {
+    background: var(--color-neutral-50);
+    border-bottom: 1px solid var(--color-border-light);
+    padding: var(--space-4) var(--space-5);
+  }
+  .sidebar-card .card-header h2 { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); margin: 0; display: flex; align-items: center; gap: var(--space-2); }
+  .sidebar-card .card-header i { color: var(--color-brand); font-size: 1.1rem; }
+  .sidebar-card .card-body { padding: var(--space-4) var(--space-5); }
+
+  .info-list { display: flex; flex-direction: column; gap: var(--space-3); }
+  .info-item { display: flex; flex-direction: column; gap: var(--space-1); }
+  .info-item label { font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; }
+  .info-item .value { font-size: var(--font-size-sm); color: var(--color-text-primary); }
+
+  .vote-card .card-body { padding: var(--space-6); }
+  .vote-count { font-size: var(--font-size-4xl); font-weight: var(--font-weight-bold); color: var(--color-brand); line-height: 1.1; margin-bottom: var(--space-2); }
+  .vote-label { font-size: var(--font-size-sm); color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; font-weight: var(--font-weight-medium); }
+  .vote-users { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; margin-top: var(--space-4); }
+  .vote-user { font-size: var(--font-size-xs); padding: var(--space-1) var(--space-2); background: var(--color-neutral-100); color: var(--color-text-secondary); border-radius: var(--radius-full); }
+
+  .vote-action .card-body { padding: var(--space-5); }
+  .vote-action p { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-bottom: var(--space-4); }
+
+  .quick-links { display: grid; gap: var(--space-2); }
+  .quick-links .btn { justify-content: flex-start; padding: var(--space-3) var(--space-4); font-size: var(--font-size-sm); }
+  .quick-links .btn i { font-size: 1.1rem; }
+
+  .modal-content { border-radius: var(--radius-xl); border: none; }
+  .modal-header { border-bottom: 1px solid var(--color-border-light); padding: var(--space-4) var(--space-5); }
+  .modal-header .btn-close { padding: var(--space-3); }
+  .modal-title { font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); }
+  .modal-body { padding: var(--space-5); }
+  .modal-footer { border-top: 1px solid var(--color-border-light); padding: var(--space-4) var(--space-5); display: flex; justify-content: flex-end; gap: var(--space-2); }
+  .modal-body .form-label { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-primary); margin-bottom: var(--space-2); }
+  .modal-body .form-control, .modal-body .form-select { padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-medium); border-radius: var(--radius-md); font-size: var(--font-size-sm); }
+  .modal-body .form-control:focus, .modal-body .form-select:focus { border-color: var(--color-brand); outline: none; box-shadow: 0 0 0 3px var(--color-brand-100); }
+  .modal-body .form-hint { font-size: var(--font-size-xs); color: var(--color-text-tertiary); margin-top: var(--space-1); }
+
+  .required { color: var(--color-danger); margin-left: 2px; }
+
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-bottom: var(--space-6);
+  }
+  .page-title { font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); margin: 0; }
+  .page-subtitle { font-size: var(--font-size-md); color: var(--color-text-secondary); margin: var(--space-1) 0 0; }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+  }
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: var(--space-6);
+  }
+  @media (max-width: 1024px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 1200px; margin: 0 auto; padding: var(--space-6) var(--space-8);">
+  <!-- Header -->
+  <div class="page-header">
+    <div>
+      <nav aria-label="Breadcrumb" class="detail-breadcrumb">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="{{ url_for('issues.index') }}">Issue Reports</a></li>
+          <li class="breadcrumb-item active" aria-current="page">{{ request.public_ref }}</li>
+        </ol>
+      </nav>
+      <h1 class="page-title">{{ detail.affected_system }}</h1>
+    </div>
+    <div style="display: flex; gap: var(--space-2); flex-wrap: wrap;">
+      {% if actions.get('triage') %}
+      <form method="post" action="{{ url_for('issues.triage', request_id=request.id) }}" style="display: inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="btn btn-primary" onclick="return confirm('Triage this issue?')">
+          <i class="bi bi-clipboard-check me-1"></i>Triage
+        </button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Status & Meta -->
+  <div class="stats-grid">
+    <div class="card stat-card">
+      <div class="card-body">
+        <div class="stat-label">Status</div>
+        <div class="stat-value">
+          <span class="badge-status status-{{ request.status.value }}">{{ request.status.value.replace('_', ' ').title() }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="card stat-card">
+      <div class="card-body">
+        <div class="stat-label">Reference</div>
+        <div class="stat-value" style="font-family: var(--font-family-mono); font-size: var(--font-size-lg);">{{ request.public_ref }}</div>
+      </div>
+    </div>
+    <div class="card stat-card">
+      <div class="card-body">
+        <div class="stat-label">Priority</div>
+        <div class="stat-value">
+          <span class="badge-status priority-{{ request.priority.value }}">{{ request.priority.value.title() }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="card stat-card">
+      <div class="card-body">
+        <div class="stat-label">Votes</div>
+        <div class="stat-value fw-bold">{{ votes|length }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <!-- Main Details -->
+    <div>
+      <!-- Issue Details Card -->
+      <div class="section-card">
+        <div class="card-header"><h2><i class="bi bi-bug"></i>Issue Details</h2></div>
+        <div class="card-body">
+          {% if detail %}
+          <div class="detail-grid">
+            <div class="detail-field">
+              <label>Category</label>
+              <div class="value"><span class="badge-status" style="background: var(--color-neutral-100); color: var(--color-text-secondary);">{{ detail.category.value.replace('_', ' ').title() }}</span></div>
+            </div>
+            <div class="detail-field">
+              <label>Affected System</label>
+              <div class="value">{{ detail.affected_system }}</div>
+            </div>
+            <div class="detail-field">
+              <label>Impact Level</label>
+              <div class="value"><span class="badge-status impact-{{ detail.impact_level.value }}">{{ detail.impact_level.value.replace('_', ' ').title() }}</span></div>
+            </div>
+            <div class="detail-field">
+              <label>Votes</label>
+              <div class="value"><span class="badge-status" style="background: var(--color-brand-100); color: var(--color-brand);">{{ votes|length }}</span></div>
+            </div>
+
+            <div class="detail-field full-width">
+              <label>Description</label>
+              <div class="value" style="white-space: pre-wrap;">{{ detail.description }}</div>
+            </div>
+
+            {% if detail.workaround %}
+            <div class="detail-field full-width">
+              <label>Workaround</label>
+              <div class="value" style="padding: var(--space-3); background: var(--color-neutral-50); border: 1px solid var(--color-border-light); border-radius: var(--radius-md); white-space: pre-wrap;">{{ detail.workaround }}</div>
+            </div>
+            {% endif %}
+          </div>
+          {% else %}
+          <p style="font-size: var(--font-size-sm); color: var(--color-text-tertiary); margin: 0;">No details available.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Resolution & Verification -->
+      {% set has_resolution = detail.resolved_at or detail.verified_at or detail.resolution %}
+      {% if detail and has_resolution %}
+      <div class="section-card">
+        <div class="card-header"><h2><i class="bi bi-check-circle"></i>Resolution & Verification</h2></div>
+        <div class="card-body">
+          <div class="resolution-grid">
+            {% if detail.resolved_at %}
+            <div class="resolution-item">
+              <label>Resolved</label>
+              <div class="value"><span class="badge-status status-resolved">Resolved</span></div>
+              <div class="meta">{{ detail.resolved_at.strftime('%b %d, %Y %H:%M') }}</div>
+              {% if detail.resolved_by %}<div class="meta">By: {{ detail.resolved_by.display_name }}</div>{% endif %}
+              {% if detail.resolution_type %}<div class="meta">Type: {{ detail.resolution_type.replace('_', ' ').title() }}</div>{% endif %}
+            </div>
+            {% endif %}
+
+            {% if detail.verified_at %}
+            <div class="resolution-item">
+              <label>Verified</label>
+              <div class="value"><span class="badge-status status-verified">Verified</span></div>
+              <div class="meta">{{ detail.verified_at.strftime('%b %d, %Y %H:%M') }}</div>
+              {% if detail.verified_by %}<div class="meta">By: {{ detail.verified_by.display_name }}</div>{% endif %}
+            </div>
+            {% endif %}
+
+            {% if detail.resolution %}
+            <div class="resolution-item" style="grid-column: 1 / -1;">
+              <label>Resolution Summary</label>
+              <div class="value" style="white-space: pre-wrap;">{{ detail.resolution }}</div>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Coordinator Actions -->
+      {% if is_coordinator and actions %}
+      <div class="section-card">
+        <div class="card-header"><h2><i class="bi bi-gear"></i>Coordinator Actions</h2></div>
+        <div class="card-body">
+          <div class="actions-grid">
+            {% if actions.get('assign') %}
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#triageAssignModal">
+              <i class="bi bi-person-plus me-1"></i>Assign
+            </button>
+            {% endif %}
+
+            {% if actions.get('start_work') %}
+            <form method="post" action="{{ url_for('issues.start_work', request_id=request.id) }}" style="display: inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="btn btn-primary" onclick="return confirm('Start work on this issue?')">
+                <i class="bi bi-play-circle me-1"></i>Start Work
+              </button>
+            </form>
+            {% endif %}
+
+            {% if actions.get('resolve') %}
+            <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#resolveModal">
+              <i class="bi bi-check-lg me-1"></i>Resolve
+            </button>
+            {% endif %}
+
+            {% if actions.get('verify') %}
+            <form method="post" action="{{ url_for('issues.verify', request_id=request.id) }}" style="display: inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="btn btn-success" onclick="return confirm('Verify this resolution?')">
+                <i class="bi bi-check2-circle me-1"></i>Verify
+              </button>
+            </form>
+            {% endif %}
+
+            {% if actions.get('reopen') %}
+            <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#reopenModal">
+              <i class="bi bi-arrow-clockwise me-1"></i>Reopen
+            </button>
+            {% endif %}
+
+            {% if actions.get('revert') %}
+            <button type="button" class="btn btn-outline-warning" data-bs-toggle="modal" data-bs-target="#revertModal">
+              <i class="bi bi-arrow-counterclockwise me-1"></i>Revert Status
+            </button>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Vote Action (for requesters) -->
+      {% if actions.get('vote') %}
+      <div class="section-card vote-action">
+        <div class="card-header"><h2><i class="bi bi-hand-thumbs-up"></i>Support This Issue</h2></div>
+        <div class="card-body">
+          <p>Add a "Me-too" vote to show this issue affects you too.</p>
+          {% if user_voted %}
+          <form method="post" action="{{ url_for('issues.revoke_vote', request_id=request.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-outline-secondary">
+              <i class="bi bi-hand-thumbs-down me-1"></i>Remove My Vote
+            </button>
+          </form>
+          {% else %}
+          <form method="post" action="{{ url_for('issues.vote', request_id=request.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-hand-thumbs-up me-1"></i>Me Too (Vote)
+            </button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Timeline -->
+      <div class="section-card">
+        <div class="card-header"><h2><i class="bi bi-clock-history"></i>Timeline</h2></div>
+        <div class="card-body">
+          {% if events %}
+          <div class="timeline">
+            {% for event in events %}
+            <div class="timeline-item {% if loop.last %}current{% elif loop.first %}done{% endif %}">
+              <div class="timeline-time">{{ event.created_at.strftime('%b %d, %Y %H:%M') }}</div>
+              <div class="timeline-title">
+                {{ event.action.replace('_', ' ').title() }}
+                {% if event.actor %} by {{ event.actor.display_name }}{% endif %}
+              </div>
+              {% if event.note %}
+              <div class="timeline-desc">{{ event.note }}</div>
+              {% endif %}
+              {% if event.from_status or event.to_status %}
+              <div class="timeline-desc">
+                <small>Status: {{ (event.from_status.value if event.from_status else '—') }} → {{ (event.to_status.value if event.to_status else '—') }}</small>
+              </div>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p style="font-size: var(--font-size-sm); color: var(--color-text-tertiary); text-align: center; padding: var(--space-6); margin: 0;">No events recorded yet.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Comments -->
+      <div class="section-card">
+        <div class="card-header"><h2><i class="bi bi-chat-dots"></i>Comments</h2></div>
+        <div class="card-body">
+          {% if comments %}
+          <div class="comments-list">
+            {% for comment in comments %}
+            <div class="comment-item">
+              <div class="comment-header">
+                <div>
+                  <div class="comment-author">{{ comment.author.display_name }}</div>
+                  <div class="comment-meta">{{ comment.created_at.strftime('%b %d, %Y %H:%M') }} • {{ comment.visibility.title() }}</div>
+                </div>
+              </div>
+              <div class="comment-body" style="white-space: pre-wrap;">{{ comment.body }}</div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p style="font-size: var(--font-size-sm); color: var(--color-text-tertiary); text-align: center; padding: var(--space-6); margin: 0;">No comments yet.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div>
+      <!-- Request Info Card -->
+      <div class="sidebar-card">
+        <div class="card-header"><h2><i class="bi bi-info-circle"></i>Request Info</h2></div>
+        <div class="card-body">
+          <div class="info-list">
+            <div class="info-item"><label>Reporter</label><div class="value">{{ request.requester.display_name }}</div></div>
+            <div class="info-item"><label>Subject</label><div class="value">{{ request.subject.display_name }}</div></div>
+            <div class="info-item"><label>Owner Team</label><div class="value">{{ request.owner_team.name if request.owner_team else '—' }}</div></div>
+            <div class="info-item"><label>Assignee</label><div class="value">{{ request.assignee.display_name if request.assignee else '—' }}</div></div>
+            <div class="info-item"><label>Created</label><div class="value">{{ request.created_at.strftime('%b %d, %Y %H:%M') }}</div></div>
+            <div class="info-item"><label>Updated</label><div class="value">{{ request.updated_at.strftime('%b %d, %Y %H:%M') }}</div></div>
+            {% if request.completed_at %}
+            <div class="info-item"><label>Completed</label><div class="value">{{ request.completed_at.strftime('%b %d, %Y %H:%M') }}</div></div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Vote Count -->
+      <div class="sidebar-card vote-card">
+        <div class="card-header"><h2><i class="bi bi-hand-thumbs-up"></i>Community Support</h2></div>
+        <div class="card-body" style="text-align: center;">
+          <div class="vote-count">{{ votes|length }}</div>
+          <div class="vote-label">Me-too votes</div>
+          {% if votes %}
+          <div class="vote-users">
+            {% for vote in votes %}
+            <span class="vote-user">{{ vote.user.display_name }}</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Quick Links -->
+      <div class="sidebar-card">
+        <div class="card-header"><h2><i class="bi bi-link-45deg"></i>Quick Links</h2></div>
+        <div class="card-body">
+          <div class="quick-links">
+            <a href="{{ url_for('issues.index') }}" class="btn btn-outline-secondary">
+              <i class="bi bi-arrow-left me-2"></i>Back to List
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Triage/Assign Modal -->
+{% if actions.get('triage') or actions.get('assign') %}
+<div class="modal fade" id="triageAssignModal" tabindex="-1" aria-labelledby="triageAssignModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" action="{{ url_for('issues.triage' if actions.get('triage') else 'issues.assign', request_id=request.id) }}" id="triageAssignForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="modal-header"><h5 class="modal-title" id="triageAssignModalLabel">{% if actions.get('triage') %}Triage Issue{% else %}Assign Issue{% endif %}</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body">
+          <div style="margin-bottom: var(--space-3);">
+            <label for="assigned_to_id" class="form-label">Assign To</label>
+            <select class="form-select" id="assigned_to_id" name="assigned_to_id" style="padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-medium); border-radius: var(--radius-md); font-size: var(--font-size-sm);">
+              <option value="">Unassigned</option>
+              {% for user in users %}
+              <option value="{{ user.id }}">{{ user.display_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% if actions.get('triage') %}
+          <div style="margin-bottom: var(--space-3);">
+            <label for="priority" class="form-label">Priority</label>
+            <select class="form-select" id="priority" name="priority" style="padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-medium); border-radius: var(--radius-md); font-size: var(--font-size-sm);">
+              <option value="">Keep current</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+              <option value="urgent">Urgent</option>
+            </select>
+          </div>
+          {% endif %}
+          {{ triage_form.action_note.label(class="form-label") }}
+          {{ triage_form.action_note(class="form-control", rows="2") }}
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">{% if actions.get('triage') %}Triage{% else %}Assign{% endif %}</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Resolve Modal -->
+{% if actions.get('resolve') %}
+<div class="modal fade" id="resolveModal" tabindex="-1" aria-labelledby="resolveModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" action="{{ url_for('issues.resolve', request_id=request.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="modal-header"><h5 class="modal-title" id="resolveModalLabel">Resolve Issue</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body">
+          <div style="margin-bottom: var(--space-3);">
+            <label for="resolution_type" class="form-label">Resolution Type <span class="required">*</span></label>
+            <select class="form-select" id="resolution_type" name="resolution_type" required style="padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-medium); border-radius: var(--radius-md); font-size: var(--font-size-sm);">
+              <option value="">Select resolution type</option>
+              <option value="fixed">Fixed</option>
+              <option value="workaround">Workaround Provided</option>
+              <option value="wont_fix">Won't Fix</option>
+              <option value="duplicate">Duplicate</option>
+              <option value="not_reproducible">Not Reproducible</option>
+            </select>
+          </div>
+          <div style="margin-bottom: var(--space-3);">
+            <label for="resolution" class="form-label">Resolution Summary <span class="required">*</span></label>
+            <textarea class="form-control" id="resolution" name="resolution" rows="4" required placeholder="Describe how the issue was resolved..." style="padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-medium); border-radius: var(--radius-md); font-size: var(--font-size-sm);"></textarea>
+          </div>
+          {{ resolve_form.action_note.label(class="form-label") }}
+          {{ resolve_form.action_note(class="form-control", rows="2") }}
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-success">Resolve</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Reopen Modal -->
+{% if actions.get('reopen') %}
+<div class="modal fade" id="reopenModal" tabindex="-1" aria-labelledby="reopenModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" action="{{ url_for('issues.reopen', request_id=request.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="modal-header"><h5 class="modal-title" id="reopenModalLabel">Reopen Issue</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body">
+          <div style="margin-bottom: var(--space-3);">
+            <label for="reopen_reason" class="form-label">Reopen Reason <span class="required">*</span></label>
+            <textarea class="form-control" id="reopen_reason" name="reopen_reason" rows="3" required placeholder="Why is this issue being reopened?" style="padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-medium); border-radius: var(--radius-md); font-size: var(--font-size-sm);"></textarea>
+          </div>
+          {{ reopen_form.action_note.label(class="form-label") }}
+          {{ reopen_form.action_note(class="form-control", rows="2") }}
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-warning">Reopen</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Revert Modal -->
+{% if actions.get('revert') %}
+<div class="modal fade" id="revertModal" tabindex="-1" aria-labelledby="revertModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" action="{{ url_for('issues.revert', request_id=request.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="modal-header"><h5 class="modal-title" id="revertModalLabel">Revert Status</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body">
+          <div style="margin-bottom: var(--space-3);">
+            <label for="target_status" class="form-label">Revert To <span class="required">*</span></label>
+            <select class="form-select" id="target_status" name="target_status" required style="padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-medium); border-radius: var(--radius-md); font-size: var(--font-size-sm);">
+              <option value="">Select target status</option>
+              <option value="reported">Reported</option>
+              <option value="triaged">Triaged</option>
+              <option value="assigned">Assigned</option>
+              <option value="in_progress">In Progress</option>
+              <option value="resolved">Resolved</option>
+            </select>
+          </div>
+          {{ revert_form.action_note.label(class="form-label") }}
+          {{ revert_form.action_note(class="form-control", rows="2") }}
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-warning">Revert</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

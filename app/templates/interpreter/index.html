@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import render_stats_card, status_badge, empty_state, action_button, breadcrumb, badge with context %}
+
+{% block title %}My Interpreter Requests — Accessibility Hub{% endblock %}
+
+{% block content %}
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-header-content">
+      {{ breadcrumb([
+        {'label': 'Home', 'url': url_for('employee.home')},
+        {'label': 'Interpreter Requests', 'url': url_for('interpreter.index')},
+        {'label': 'My Requests'}
+      ]) }}
+      <h1 class="page-title">Interpreter Requests</h1>
+      <p class="page-subtitle">View and manage {% if current_user.has_permission('interpreter:coordinate') %}all{% else %}your{% endif %} interpreter booking requests</p>
+    </div>
+    {% if current_user.has_permission('interpreter:submit_self') or current_user.has_permission('interpreter:submit_on_behalf') %}
+    <div class="page-header-actions">
+      {{ action_button(url_for('interpreter.create'), 'New Request', variant='primary', icon='plus') }}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Stats Row -->
+  {% if requests %}
+  <div class="stats-grid">
+    {{ render_stats_card('Total', requests|length, 'bi-list-ul', 'primary') }}
+    {{ render_stats_card('Active', (status_counts.get('applied', 0) + status_counts.get('submitted', 0) + status_counts.get('in_review', 0) + status_counts.get('approved', 0) + status_counts.get('assigned', 0) + status_counts.get('confirmed', 0)), 'bi-hourglass-split', 'info') }}
+    {{ render_stats_card('Completed', status_counts.get('completed', 0), 'bi-flag-fill', 'brand') }}
+    {{ render_stats_card('Declined', (status_counts.get('declined', 0) + status_counts.get('cancelled', 0)), 'bi-x-circle', 'danger') }}
+  </div>
+  {% endif %}
+
+  <!-- Requests Table -->
+  <div class="card section-card">
+    {% if requests %}
+    <div class="card-body p-0">
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Reference</th>
+              <th scope="col">Subject</th>
+              <th scope="col">Meeting</th>
+              <th scope="col">Date / Time</th>
+              <th scope="col">Mode</th>
+              <th scope="col">Support Type</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for req in requests %}
+            <tr>
+              <td>
+                <a href="{{ url_for('interpreter.detail', request_id=req.id) }}" class="fw-semibold text-decoration-none">{{ req.public_ref }}</a>
+              </td>
+              <td>
+                {{ req.subject.display_name }}
+                {% if req.requester_id != req.subject_id %}
+                <br><small class="text-muted">Requested by {{ req.requester.display_name }}</small>
+                {% endif %}
+              </td>
+              <td>{{ req.interpreter_detail.meeting_title if req.interpreter_detail else '—' }}</td>
+              <td>
+                {% if req.interpreter_detail %}
+                <div>{{ req.interpreter_detail.meeting_date.strftime('%b %d, %Y') }}</div>
+                <small class="text-muted">{{ req.interpreter_detail.start_time.strftime('%H:%M') }}–{{ req.interpreter_detail.end_time.strftime('%H:%M') if req.interpreter_detail.end_time else 'TBD' }}</small>
+                {% else %}—{% endif %}
+              </td>
+              <td>
+                {% if req.interpreter_detail %}
+                {{ badge(req.interpreter_detail.meeting_mode.value.title(), 'info' if req.interpreter_detail.meeting_mode.value == 'online' else 'secondary')|safe }}
+                {% else %}—{% endif %}
+              </td>
+              <td>
+                {% if req.interpreter_detail %}
+                {{ badge(req.interpreter_detail.support_type.value.upper(), 'secondary')|safe }}
+                {% else %}—{% endif %}
+              </td>
+              <td>
+                {{ status_badge(req.status.value)|safe }}
+              </td>
+              <td class="text-end">
+                <a href="{{ url_for('interpreter.detail', request_id=req.id) }}" class="btn btn-sm btn-outline-primary">
+                  <svg class="icon" aria-hidden="true"><use xlink:href="#icon-eye"></use></svg>
+                  View
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% else %}
+    <div class="card-body text-center py-8">
+      {% if current_user.has_permission('interpreter:submit_self') or current_user.has_permission('interpreter:submit_on_behalf') %}
+      {{ empty_state('bi-person-badge', 'No interpreter requests yet', 'Create your first interpreter booking for a meeting.', url_for('interpreter.create'), 'Request Interpreter', 'large') }}
+      {% else %}
+      {{ empty_state('bi-person-badge', 'No interpreter requests yet', 'Interpreter booking requests will appear here once submitted.', size='large') }}
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+{% endblock %}

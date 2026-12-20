@@ -1,0 +1,24 @@
+Hello V-Shesh Team,
+
+Please arrange an interpreter for the following meeting and reply with confirmation details referencing {{ req.public_ref }}.
+
+Reference: {{ req.public_ref }}
+Employee: {{ employee.display_name }} ({{ employee.email }})
+Meeting Title: {{ detail.meeting_title }}
+Date: {{ detail.meeting_date.strftime('%A, %B %d, %Y') }}
+Time: {{ detail.start_time.strftime('%H:%M') }} - {{ detail.end_time.strftime('%H:%M') if detail.end_time else 'TBD' }} ({{ detail.timezone }})
+Duration: {{ detail.duration_minutes or 'TBD' }} minutes
+Office: {{ detail.sg_office.value.title() }}
+Mode: {{ detail.meeting_mode.value.title() }}
+Support Type: {{ detail.support_type.value.upper() }} ({{ detail.meeting_category.value.replace('_', ' ').title() }})
+{% if detail.meeting_mode.value == 'online' %}Meeting Link: {{ detail.meeting_link or 'To be shared separately' }}
+{% else %}Venue: {{ detail.venue_building or 'TBD' }}{% if detail.venue_floor_room %}, {{ detail.venue_floor_room }}{% endif %}{% if detail.venue_address %} | {{ detail.venue_address }}{% endif %}
+{% if detail.venue_arrival_instructions %}Arrival Instructions: {{ detail.venue_arrival_instructions }}
+{% endif %}{% endif %}{% if detail.preferred_interpreter_name %}Preferred Interpreter: {{ detail.preferred_interpreter_name }}
+{% endif %}{% if detail.agenda %}Agenda: {{ detail.agenda }}
+{% endif %}{% if detail.preparation_notes %}Preparation Notes: {{ detail.preparation_notes }}
+{% endif %}
+Please confirm interpreter availability and share the approval reference{% if detail.meeting_mode.value == 'offline' %} along with the interpreter's full name for our security gate-pass{% endif %}.
+
+Thank you,
+Accessibility Hub

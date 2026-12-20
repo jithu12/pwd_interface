@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Shared With Me{% endblock %}
+
+{% block extra_css %}
+<style>
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-bottom: var(--space-6);
+  }
+  .page-title { font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); margin: 0; }
+
+  .table-container { border: 1px solid var(--color-border-medium); border-radius: var(--radius-xl); overflow: hidden; }
+  .table { width: 100%; border-collapse: collapse; font-size: var(--font-size-sm); }
+  .table thead th { padding: var(--space-3) var(--space-4); background: var(--color-neutral-50); border-bottom: 1px solid var(--color-border-medium); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); text-align: left; font-size: var(--font-size-xs); text-transform: uppercase; letter-spacing: 0.05em; }
+  .table tbody td { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border-light); vertical-align: middle; }
+  .table tbody tr:last-child td { border-bottom: none; }
+  .table tbody tr:hover td { background: var(--color-neutral-50); }
+
+  .badge-status { padding: var(--space-1) var(--space-2); border-radius: var(--radius-full); font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); text-transform: capitalize; }
+  .badge-status-neutral { background: var(--color-neutral-100); color: var(--color-text-secondary); }
+
+  .muted { color: var(--color-text-tertiary); font-style: italic; }
+
+  .empty-state { text-align: center; padding: var(--space-10) var(--space-6); }
+  .empty-state > i { display: inline-block; font-size: 3.5rem; color: var(--color-neutral-300); margin-bottom: var(--space-4); }
+  .empty-state h2 { font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); margin: 0 0 var(--space-2); color: var(--color-text-primary); }
+  .empty-state p { font-size: var(--font-size-md); color: var(--color-text-secondary); margin: 0 auto var(--space-5); max-width: 44ch; }
+  .empty-state .btn i { font-size: 1rem; margin-bottom: 0; color: currentColor; }
+  .btn { padding: var(--space-2) var(--space-4); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+  .btn i { font-size: 1.1rem; }
+  .btn-outline-secondary { background: var(--color-neutral-0); border-color: var(--color-border-medium); color: var(--color-text-secondary); }
+  .btn-outline-secondary:hover { border-color: var(--color-brand); color: var(--color-brand); background: var(--color-brand-50); }
+  .btn-outline-secondary:focus { box-shadow: 0 0 0 3px var(--color-brand-100); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 1200px; margin: 0 auto; padding: var(--space-6) var(--space-8);">
+  <div class="page-header">
+    <h1 class="page-title">Preferences Shared With Me</h1>
+    <a href="{{ url_for('preferences.index') }}" class="btn btn-outline-secondary">
+      <i class="bi bi-arrow-left me-1"></i>Back to My Passport
+    </a>
+  </div>
+
+  {% if shares %}
+  <div class="table-container">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>Key</th>
+          <th>Value</th>
+          <th>Shared By</th>
+          <th>Permissions</th>
+          <th>Expires</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for share in shares %}
+        <tr>
+          <td><span class="badge-status badge-status-neutral">{{ share.preference.category.value.replace('_', ' ').title() }}</span></td>
+          <td style="font-family: var(--font-family-mono); font-size: var(--font-size-xs);">{{ share.preference.option_key }}</td>
+          <td>{{ share.preference.free_text }}</td>
+          <td>{{ share.grantor.display_name }}</td>
+          <td>{{ share.permissions }}</td>
+          <td>
+            {% if share.expires_at %}
+            {{ share.expires_at.strftime('%Y-%m-%d') }}
+            {% else %}
+            <span class="muted">Never</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="table-container" style="background: var(--color-neutral-0);">
+    <div class="empty-state">
+      <i class="bi bi-share"></i>
+      <h2>No shared preferences</h2>
+      <p>No one has shared preferences with you yet.</p>
+      <a href="{{ url_for('preferences.index') }}" class="btn btn-outline-secondary" style="display: inline-flex;">
+        <i class="bi bi-arrow-left me-1"></i>Back to My Passport
+      </a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

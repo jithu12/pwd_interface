@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import action_button, breadcrumb, empty_state, badge, avatar with context %}
+
+{% block title %}Team Management — Admin{% endblock %}
+
+{% block content %}
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-header-content">
+      {{ breadcrumb([
+        {'label': 'Home', 'url': url_for('employee.home')},
+        {'label': 'Admin', 'url': url_for('admin.index')},
+        {'label': 'Team Management'}
+      ]) }}
+      <h1 class="page-title">Team Management</h1>
+      <p class="page-subtitle">Manage organizational teams and structure</p>
+    </div>
+    <div class="page-header-actions">
+      {{ action_button(url_for('admin.buddies'), 'Buddy Assignments', variant='outline-secondary', icon='person-plus') }}
+      {{ action_button(url_for('admin.create_team'), 'Add Team', variant='primary', icon='plus-lg') }}
+    </div>
+  </div>
+
+  <!-- Teams Table -->
+  <div class="card">
+    <div class="card-body p-0">
+      {% if teams %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th style="width: 220px;">Team Name</th>
+              <th>Description</th>
+              <th style="width: 120px;">Office</th>
+              <th style="width: 180px;">Manager</th>
+              <th style="width: 80px;">Members</th>
+              <th class="text-end" style="width: 100px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for team in teams %}
+            <tr>
+              <td class="fw-medium">{{ team.name }}</td>
+              <td>{{ team.description or '<span class="text-muted">—</span>'|safe }}</td>
+              <td>
+                {% if team.sg_office %}
+                <span class="badge badge-outline-secondary">{{ team.sg_office.title() }}</span>
+                {% else %}
+                <span class="text-muted">—</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if team.manager %}
+                <div class="d-flex align-items-center gap-2">
+                  {{ avatar(team.manager, size='xs') }}
+                  <span>{{ team.manager.display_name }}</span>
+                </div>
+                {% else %}
+                <span class="text-muted">Unassigned</span>
+                {% endif %}
+              </td>
+              <td class="text-muted">{{ team.members|length }}</td>
+              <td class="text-end">
+                <div class="btn-group btn-group-sm">
+                  {{ action_button(url_for('admin.edit_team', team_id=team.id), '', variant='outline-secondary', icon='pencil', size='sm', title='Edit ' ~ team.name) }}
+                  <form method="POST" action="{{ url_for('admin.delete_team', team_id=team.id) }}" class="d-inline" onsubmit="return confirm('Delete this team? This cannot be undone.')">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <button type="submit" class="btn btn-sm btn-icon btn-outline-danger" title="Delete" aria-label="Delete {{ team.name }} team">
+                      <svg class="icon" aria-hidden="true"><use xlink:href="#icon-trash"></use></svg>
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        {{ empty_state('bi-people', 'No teams defined', 'Create your first team to get started.', url_for('admin.create_team'), 'Add Team') }}
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

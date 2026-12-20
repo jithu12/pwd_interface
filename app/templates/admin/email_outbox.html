@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import render_pagination, render_filter_card, badge, empty_state, action_button, breadcrumb with context %}
+
+{% block title %}Email Outbox — Admin{% endblock %}
+
+{% block content %}
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-header-content">
+      {{ breadcrumb([
+        {'label': 'Home', 'url': url_for('employee.home')},
+        {'label': 'Admin', 'url': url_for('admin.index')},
+        {'label': 'Email Outbox'}
+      ]) }}
+      <h1 class="page-title">Email Outbox</h1>
+      <p class="page-subtitle">Monitor and manage outgoing emails</p>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  {{ render_filter_card({
+    'form_attrs': 'method="GET"',
+    'fields': [
+      {'type': 'select', 'name': 'status', 'label': 'Status', 'options': [{'value': 'PENDING', 'label': 'Pending'}, {'value': 'SENT', 'label': 'Sent'}, {'value': 'FAILED', 'label': 'Failed'}], 'value': status_filter, 'col': 'col-md-3', 'empty_label': 'All Statuses'},
+      {'type': 'search', 'name': 'recipient', 'label': 'Search', 'placeholder': 'Reference (INT-1001), subject, or email', 'value': recipient_filter, 'col': 'col-md-5'},
+    ],
+    'actions': [
+      {'type': 'submit', 'label': 'Filter', 'class': 'btn btn-primary', 'col': 'col-md-2'},
+      {'type': 'link', 'url': url_for('admin.email_outbox'), 'label': 'Clear', 'class': 'btn btn-outline-secondary', 'col': 'col-md-2'},
+    ]
+  }) }}
+
+  <!-- Email Table -->
+  <div class="card">
+    <div class="card-body p-0">
+      {% if emails.items %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th style="width: 170px;">Time</th>
+              <th style="width: 220px;">Recipient</th>
+              <th>Subject</th>
+              <th style="width: 100px;">Status</th>
+              <th style="width: 70px;">Retries</th>
+              <th style="width: 200px;">Last Error</th>
+              <th class="text-end" style="width: 100px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for email in emails.items %}
+            {% set est = email.status.value if email.status is not string else email.status %}
+            <tr>
+              <td class="text-nowrap text-muted small">{{ email.created_at.strftime('%b %d, %Y %H:%M:%S') }}</td>
+              <td>
+                <div class="fw-medium text-truncate" style="max-width: 240px;">{{ email.to_addresses }}</div>
+              </td>
+              <td>
+                <div class="text-truncate" style="max-width: 350px;">{{ email.subject }}</div>
+              </td>
+              <td>
+                {{ badge(est, {'pending': 'warning', 'sent': 'success', 'failed': 'danger'}) }}
+              </td>
+              <td class="text-muted small">{{ email.attempts }}</td>
+              <td class="text-muted small text-truncate" style="max-width: 200px;">{{ email.smtp_response or '—' }}</td>
+              <td class="text-end">
+                {% if est|lower == 'failed' %}
+                <form method="POST" action="{{ url_for('admin.retry_email', email_id=email.id) }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-sm btn-outline-primary" title="Retry sending this email">
+                    <svg class="icon" aria-hidden="true"><use xlink:href="#icon-arrow-clockwise"></use></svg>
+                    Retry
+                  </button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card-footer border-top">
+        {{ render_pagination(emails, 'admin.email_outbox', {'status': status_filter, 'recipient': recipient_filter}) }}
+      </div>
+      {% else %}
+        {{ empty_state('bi-envelope', 'No emails in outbox', 'All emails have been processed.') }}
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

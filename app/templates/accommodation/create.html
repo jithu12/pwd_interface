@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+
+{% block title %}Request Accommodation{% endblock %}
+
+{% block extra_css %}
+<style>
+  .form-section { margin-bottom: var(--space-6); padding-bottom: var(--space-6); border-bottom: 1px solid var(--color-border-light); }
+  .form-section:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .subcategory-select[disabled] { background-color: var(--color-neutral-100); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-container" style="max-width: 900px;">
+  <div class="page-header d-flex justify-content-between align-items-center mb-6 flex-wrap gap-3">
+    <h1 class="page-title mb-0">Request Workplace Accommodation</h1>
+    <a href="{{ url_for('accommodation.index') }}" class="btn btn-outline-secondary">Back to List</a>
+  </div>
+
+  <div class="card">
+    <div class="card-body">
+      <form method="post" novalidate id="accommodationForm">
+        {{ form.hidden_tag() }}
+
+        <!-- Subject Selection (for managers booking on behalf) -->
+        {% if can_book_on_behalf %}
+        <div class="form-section">
+          <h5 class="section-title mb-4"><i class="bi bi-person-badge me-2"></i>Who is this request for?</h5>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="booking_for" id="booking_self" value="self" checked>
+                <label class="form-check-label" for="booking_self">
+                  <strong>Myself</strong> <span class="text-muted">({{ current_user.display_name }})</span>
+                </label>
+              </div>
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="booking_for" id="booking_other" value="other">
+                <label class="form-check-label" for="booking_other">
+                  <strong>Team member</strong>
+                </label>
+              </div>
+            </div>
+            <div class="col-md-6" id="teamMemberSelect" style="display: none;">
+              <label for="subjectSelect" class="form-label">Select Team Member</label>
+              {% if team_members %}
+              <select class="form-select" id="subjectSelect" name="subject_id" disabled>
+                <option value="">Select a team member</option>
+                {% for member in team_members %}
+                <option value="{{ member.id }}">{{ member.display_name }} ({{ member.job_title or member.email }})</option>
+                {% endfor %}
+              </select>
+              {% else %}
+              <div class="text-sm text-secondary p-3 rounded bg-neutral-50 border border-light">
+                No employees are assigned to you yet. Ask an Admin to add members under <strong>Admin Panel → Teams</strong> or <strong>Buddy Assignments</strong>.
+              </div>
+              <select class="form-select d-none" id="subjectSelect" name="subject_id" disabled></select>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        {% else %}
+        <input type="hidden" name="subject_id" value="{{ current_user.id }}">
+        {% endif %}
+
+        <!-- Accommodation Details -->
+        <div class="form-section">
+          <h5 class="section-title mb-4"><i class="bi bi-tools me-2"></i>Accommodation Details</h5>
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="{{ form.category.id }}" class="form-label">{{ form.category.label }} <span class="required">*</span></label>
+              {{ form.category(class="form-select" + (" is-invalid" if form.category.errors else ""), aria_required="true", id="categorySelect") }}
+              {% if form.category.errors %}
+              <div class="form-error">{{ form.category.errors[0] }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label for="{{ form.subcategory.id }}" class="form-label">{{ form.subcategory.label }} <span class="required">*</span></label>
+              {{ form.subcategory(class="form-select subcategory-select" + (" is-invalid" if form.subcategory.errors else ""), aria_required="true", id="subcategorySelect", disabled=not form.category.data) }}
+              {% if form.subcategory.errors %}
+              <div class="form-error">{{ form.subcategory.errors[0] }}</div>
+              {% endif %}
+              <div class="form-hint">Select a category first to see subcategories</div>
+            </div>
+
+            <div class="col-12">
+              <label for="{{ form.description.id }}" class="form-label">{{ form.description.label }} <span class="required">*</span></label>
+              {{ form.description(class="form-control" + (" is-invalid" if form.description.errors else ""), aria_required="true", rows="4") }}
+              {% if form.description.errors %}
+              <div class="form-error">{{ form.description.errors[0] }}</div>
+              {% endif %}
+              <div class="form-hint">Describe the accommodation needed (e.g., screen reader software, adjustable desk, modified schedule...)</div>
+            </div>
+
+            <div class="col-12">
+              <label for="{{ form.work_impact.id }}" class="form-label">{{ form.work_impact.label }} <span class="required">*</span></label>
+              {{ form.work_impact(class="form-control" + (" is-invalid" if form.work_impact.errors else ""), aria_required="true", rows="3") }}
+              {% if form.work_impact.errors %}
+              <div class="form-error">{{ form.work_impact.errors[0] }}</div>
+              {% endif %}
+              <div class="form-hint">How does this affect your ability to perform your job? What barriers are you experiencing?</div>
+            </div>
+
+            <div class="col-md-4">
+              <label for="{{ form.needed_by.id }}" class="form-label">{{ form.needed_by.label }}</label>
+              {{ form.needed_by(class="form-control" + (" is-invalid" if form.needed_by.errors else ""), min=today.strftime('%Y-%m-%d')) }}
+              {% if form.needed_by.errors %}
+              <div class="form-error">{{ form.needed_by.errors[0] }}</div>
+              {% endif %}
+              <div class="form-hint">When do you need this accommodation in place?</div>
+            </div>
+
+            <div class="col-md-4">
+              <label for="{{ form.duration_type.id }}" class="form-label">{{ form.duration_type.label }} <span class="required">*</span></label>
+              {{ form.duration_type(class="form-select" + (" is-invalid" if form.duration_type.errors else ""), aria_required="true") }}
+              {% if form.duration_type.errors %}
+              <div class="form-error">{{ form.duration_type.errors[0] }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-md-4">
+              <label for="{{ form.preferred_contact_method.id }}" class="form-label">{{ form.preferred_contact_method.label }}</label>
+              {{ form.preferred_contact_method(class="form-control" + (" is-invalid" if form.preferred_contact_method.errors else "")) }}
+              {% if form.preferred_contact_method.errors %}
+              <div class="form-error">{{ form.preferred_contact_method.errors[0] }}</div>
+              {% endif %}
+              <div class="form-hint">e.g., Email, Teams, Phone (optional)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Submit -->
+        <div class="btn-group mt-4 pt-4 border-top">
+          <button type="submit" class="btn btn-primary btn-lg">
+            <i class="bi bi-send me-2"></i>Submit Request
+          </button>
+          <a href="{{ url_for('accommodation.index') }}" class="btn btn-outline-secondary btn-lg">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function() {
+    'use strict';
+
+    // Subcategory mapping (same as in routes.py)
+    const subcategoryMap = {
+      communication: [
+        ["sign_language", "Sign Language Interpreter"],
+        ["captioning", "Real-time Captioning (CART)"],
+        ["assistive_listening", "Assistive Listening Device"],
+        ["video_relay", "Video Relay Service"],
+        ["speech_to_text", "Speech-to-Text Software"],
+        ["text_to_speech", "Text-to-Speech Software"],
+        ["other_communication", "Other Communication Aid"],
+      ],
+      equipment: [
+        ["screen_reader", "Screen Reader (JAWS, NVDA)"],
+        ["screen_magnifier", "Screen Magnifier"],
+        ["braille_display", "Braille Display"],
+        ["ergonomic_keyboard", "Ergonomic Keyboard/Mouse"],
+        ["adjustable_desk", "Adjustable Standing Desk"],
+        ["specialized_monitor", "Specialized Monitor"],
+        ["voice_recognition", "Voice Recognition Software"],
+        ["other_equipment", "Other Equipment"],
+      ],
+      workspace: [
+        ["quiet_space", "Quiet Workspace / Private Room"],
+        ["lighting_adjustment", "Lighting Adjustment"],
+        ["acoustics", "Acoustic Treatment"],
+        ["accessible_location", "Accessible Workstation Location"],
+        ["storage", "Accessible Storage"],
+        ["rest_area", "Rest/Recovery Area"],
+        ["other_workspace", "Other Workspace Modification"],
+      ],
+      work_pattern: [
+        ["flexible_hours", "Flexible Working Hours"],
+        ["remote_work", "Remote / Hybrid Work Arrangement"],
+        ["reduced_hours", "Reduced Hours / Part-time"],
+        ["break_schedule", "Scheduled Breaks"],
+        ["task_modification", "Task / Duty Modification"],
+        ["job_restructuring", "Job Restructuring"],
+        ["other_work_pattern", "Other Work Pattern Change"],
+      ],
+      assessment_other: [
+        ["workplace_assessment", "Workplace Ergonomic Assessment"],
+        ["occupational_health", "Occupational Health Referral"],
+        ["accessibility_audit", "Accessibility Audit"],
+        ["training", "Assistive Technology Training"],
+        ["policy_exception", "Policy Exception Request"],
+        ["other_assessment", "Other Assessment / Support"],
+      ],
+    };
+
+    // Update subcategories based on selected category
+    function updateSubcategories(preselectValue) {
+      const categorySelect = document.getElementById('categorySelect');
+      const subcategorySelect = document.getElementById('subcategorySelect');
+
+      if (!categorySelect || !subcategorySelect) return;
+
+      const category = categorySelect.value;
+      const subcategories = subcategoryMap[category] || [];
+
+      // Clear existing options
+      subcategorySelect.innerHTML = '<option value="">Select subcategory</option>';
+
+      // Add new options
+      subcategories.forEach(([value, label]) => {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = label;
+        subcategorySelect.appendChild(option);
+      });
+
+      // Pre-select value if provided (for form re-render after validation error)
+      if (preselectValue) {
+        subcategorySelect.value = preselectValue;
+      }
+
+      // Enable/disable
+      subcategorySelect.disabled = subcategories.length === 0;
+    }
+
+    // Booking for self/other toggle
+    function setupBookingToggle() {
+      const selfRadio = document.getElementById('booking_self');
+      const otherRadio = document.getElementById('booking_other');
+      const teamSelect = document.getElementById('teamMemberSelect');
+      const subjectSelect = document.getElementById('subjectSelect');
+      const subjectIdInput = document.querySelector('input[name="subject_id"]');
+
+      if (!selfRadio || !otherRadio) return;
+
+      function updateBooking() {
+        if (otherRadio.checked) {
+          teamSelect.style.display = 'block';
+          subjectSelect.disabled = false;
+          subjectSelect.required = subjectSelect.options.length > 1;
+          if (subjectIdInput) subjectIdInput.disabled = true;
+        } else {
+          teamSelect.style.display = 'none';
+          subjectSelect.disabled = true;
+          subjectSelect.required = false;
+          subjectSelect.value = '';
+          if (subjectIdInput) subjectIdInput.disabled = false;
+        }
+      }
+
+      selfRadio.addEventListener('change', updateBooking);
+      otherRadio.addEventListener('change', updateBooking);
+    }
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function() {
+      // Pre-select subcategory value from form data (for re-render after validation error)
+      const preselectedSubcategory = "{{ form.subcategory.data or '' }}";
+      updateSubcategories(preselectedSubcategory);
+      setupBookingToggle();
+
+      // Event listeners
+      document.getElementById('categorySelect').addEventListener('change', function() {
+        updateSubcategories();
+      });
+
+      // Form validation
+      const form = document.getElementById('accommodationForm');
+      if (form) {
+        form.addEventListener('submit', function(e) {
+          if (!form.checkValidity()) {
+            e.preventDefault();
+            e.stopPropagation();
+            // Focus first invalid field
+            const firstInvalid = form.querySelector(':invalid');
+            if (firstInvalid) firstInvalid.focus();
+          }
+          form.classList.add('was-validated');
+        });
+      }
+    });
+  })();
+</script>
+{% endblock %}

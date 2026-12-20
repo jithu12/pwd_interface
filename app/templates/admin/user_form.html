@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import action_button, breadcrumb with context %}
+
+{% block title %}{{ 'Edit User' if user else 'Create User' }} — Admin{% endblock %}
+
+{% block content %}
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-header-content">
+      {{ breadcrumb([
+        {'label': 'Home', 'url': url_for('employee.home')},
+        {'label': 'Admin', 'url': url_for('admin.index')},
+        {'label': 'Users', 'url': url_for('admin.users')},
+        {'label': 'Edit User' if user else 'Create User'}
+      ]) }}
+      <h1 class="page-title">{{ 'Edit User' if user else 'Create User' }}</h1>
+      <p class="page-subtitle">{{ 'Update user information and roles' if user else 'Add a new user to the system' }}</p>
+    </div>
+    <div class="page-header-actions">
+      {{ action_button(url_for('admin.users'), 'Back to Users', variant='outline-secondary', icon='arrow-left') }}
+    </div>
+  </div>
+
+  <form method="POST" class="needs-validation" novalidate style="max-width: 800px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+    <!-- Basic Information -->
+    <div class="card mb-5">
+      <div class="card-body">
+        <h3 class="text-xs text-tertiary text-uppercase ls-wide fw-medium mb-4">Basic Information</h3>
+        <div class="grid grid-2">
+          <div class="form-group">
+            <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
+            <input type="email" class="form-control" id="email" name="email" value="{{ user.email if user else '' }}" required {% if user %}readonly{% endif %} autocomplete="email">
+            {% if user %}
+            <div class="form-text">Email cannot be changed after creation.</div>
+            {% endif %}
+          </div>
+
+          <div class="form-group">
+            <label for="display_name" class="form-label">Display Name <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="display_name" name="display_name" value="{{ user.display_name if user else '' }}" required autocomplete="name">
+          </div>
+
+          <div class="form-group">
+            <label for="job_title" class="form-label">Job Title</label>
+            <input type="text" class="form-control" id="job_title" name="job_title" value="{{ user.job_title if user else '' }}" autocomplete="off">
+          </div>
+
+          <div class="form-group">
+            <label for="department" class="form-label">Department</label>
+            <input type="text" class="form-control" id="department" name="department" value="{{ user.department if user else '' }}" autocomplete="off">
+          </div>
+
+          <div class="form-group">
+            <label for="sg_office" class="form-label">SG Office</label>
+            <select class="form-select" id="sg_office" name="sg_office">
+              <option value="">-- Select Office --</option>
+              <option value="bengaluru" {% if user and user.sg_office == 'bengaluru' %}selected{% endif %}>Bengaluru</option>
+              <option value="chennai" {% if user and user.sg_office == 'chennai' %}selected{% endif %}>Chennai</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="team_id" class="form-label">Team</label>
+            <select class="form-select" id="team_id" name="team_id">
+              <option value="">-- Select Team --</option>
+              {% for team in teams %}
+              <option value="{{ team.id }}" {% if user_team_id == team.id %}selected{% endif %}>{{ team.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Authentication -->
+    <div class="card mb-5">
+      <div class="card-body">
+        <h3 class="text-xs text-tertiary text-uppercase ls-wide fw-medium mb-4">Authentication</h3>
+        <div class="grid grid-2">
+          {% if not user %}
+          <div class="form-group">
+            <label for="password" class="form-label">Initial Password <span class="text-danger">*</span></label>
+            <input type="password" class="form-control" id="password" name="password" required autocomplete="new-password">
+            <div class="form-text">Minimum 8 characters. User should change on first login.</div>
+          </div>
+          <div class="form-group">
+            <label for="password_confirm" class="form-label">Confirm Password <span class="text-danger">*</span></label>
+            <input type="password" class="form-control" id="password_confirm" name="password_confirm" required autocomplete="new-password">
+          </div>
+          {% else %}
+          <div class="form-group">
+            <label for="password" class="form-label">New Password (leave blank to keep current)</label>
+            <input type="password" class="form-control" id="password" name="password" autocomplete="new-password">
+            <div class="form-text">Enter a new password to reset. Leave blank to keep current.</div>
+          </div>
+          <div class="form-group">
+            <label for="password_confirm" class="form-label">Confirm New Password</label>
+            <input type="password" class="form-control" id="password_confirm" name="password_confirm" autocomplete="new-password">
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Status -->
+    <div class="card mb-5">
+      <div class="card-body">
+        <h3 class="text-xs text-tertiary text-uppercase ls-wide fw-medium mb-4">Status</h3>
+        <div class="grid grid-2">
+          <div class="form-group">
+            <div class="form-check mt-4">
+              <input class="form-check-input" type="checkbox" id="is_active" name="is_active" {% if not user or user.is_active %}checked{% endif %}>
+              <label class="form-check-label" for="is_active">Active</label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Roles -->
+    {% if current_user.has_permission('admin:roles:assign') %}
+    <div class="card mb-5">
+      <div class="card-body">
+        <h3 class="text-xs text-tertiary text-uppercase ls-wide fw-medium mb-4">Roles</h3>
+        <div class="grid grid-3">
+          {% for role in roles %}
+          <div class="card h-100 border-light">
+            <div class="card-body">
+              <label class="d-flex flex-column gap-1 cursor-pointer">
+                <input class="form-check-input" type="checkbox" name="role_ids" value="{{ role.id }}" id="role_{{ role.id }}" {% if user and role.id in user_role_ids %}checked{% endif %}>
+                <span class="fw-medium">{{ role.name }}</span>
+                {% if role.description %}
+                <span class="text-sm text-tertiary">{{ role.description }}</span>
+                {% endif %}
+                <span class="text-xs text-tertiary">{% if role.is_system %}System role{% else %}Standard role{% endif %}</span>
+              </label>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Actions -->
+    <div class="d-flex gap-2 justify-content-end mt-4">
+      {{ action_button(url_for('admin.users'), 'Cancel', variant='outline-secondary', icon='arrow-left') }}
+      <button type="submit" class="btn btn-primary">
+        <svg class="icon" aria-hidden="true"><use xlink:href="#icon-{{ 'check-lg' if user else 'plus-lg' }}"></use></svg>
+        {{ 'Save Changes' if user else 'Create User' }}
+      </button>
+    </div>
+  </form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function() {
+    'use strict';
+
+    // Password confirmation validation
+    const password = document.getElementById('password');
+    const passwordConfirm = document.getElementById('password_confirm');
+    const form = document.querySelector('form');
+
+    function validatePasswords() {
+      if (password.value && password.value !== passwordConfirm.value) {
+        passwordConfirm.setCustomValidity('Passwords do not match');
+      } else {
+        passwordConfirm.setCustomValidity('');
+      }
+    }
+
+    password.addEventListener('input', validatePasswords);
+    passwordConfirm.addEventListener('input', validatePasswords);
+
+    // Form validation
+    form.addEventListener('submit', function(e) {
+      validatePasswords();
+      if (!form.checkValidity()) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      form.classList.add('was-validated');
+    });
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import action_button, breadcrumb, empty_state, avatar with context %}
+
+{% block title %}Buddy Assignments — Admin{% endblock %}
+
+{% block content %}
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-header-content">
+      {{ breadcrumb([
+        {'label': 'Home', 'url': url_for('employee.home')},
+        {'label': 'Admin', 'url': url_for('admin.index')},
+        {'label': 'Buddy Assignments'}
+      ]) }}
+      <h1 class="page-title">Buddy Assignments</h1>
+      <p class="page-subtitle">Assign employees to Accessibility Buddies so buddies can submit interpreter and accommodation requests on their behalf.</p>
+    </div>
+    <div class="page-header-actions">
+      {{ action_button(url_for('admin.teams'), 'Manage Teams', variant='outline-secondary', icon='people') }}
+      {{ action_button(url_for('admin.index'), 'Back to Admin', variant='outline-secondary', icon='arrow-left') }}
+    </div>
+  </div>
+
+  {% if buddies %}
+  <div class="grid grid-1" style="gap: var(--space-5);">
+    {% for buddy in buddies %}
+    {% set assigned = assignments_by_buddy.get(buddy.id, []) %}
+    {% set assigned_ids = assigned|map(attribute='employee_id')|list %}
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-3">
+          {{ avatar(buddy, size='md') }}
+          <div>
+            <h2 class="card-title mb-0">{{ buddy.display_name }}</h2>
+            <div class="text-sm text-secondary">{{ buddy.email }}</div>
+          </div>
+        </div>
+        <span class="badge badge-info">{{ assigned|length }} assigned</span>
+      </div>
+      <div class="card-body">
+        {% if assigned %}
+        <div class="table-responsive mb-4">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Email</th>
+                <th>Job Title</th>
+                <th class="text-end" style="width: 120px;">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in assigned %}
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    {{ avatar(item.employee, size='xs') }}
+                    <span class="fw-medium">{{ item.employee.display_name }}</span>
+                  </div>
+                </td>
+                <td class="text-secondary">{{ item.employee.email }}</td>
+                <td class="text-secondary">{{ item.employee.job_title or '—' }}</td>
+                <td class="text-end">
+                  <form method="POST" action="{{ url_for('admin.remove_buddy_employee', buddy_id=buddy.id, employee_id=item.employee_id) }}" class="d-inline" onsubmit="return confirm('Remove {{ item.employee.display_name }} from {{ buddy.display_name }}?')">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="text-sm text-secondary mb-4">No employees assigned to this buddy yet.</p>
+        {% endif %}
+
+        <!-- Add Employee Form -->
+        <form method="POST" action="{{ url_for('admin.assign_buddy_employee', buddy_id=buddy.id) }}" class="d-flex flex-wrap gap-2 align-items-center">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <label for="emp-{{ buddy.id }}" class="visually-hidden">Select employee to assign to {{ buddy.display_name }}</label>
+          <select id="emp-{{ buddy.id }}" name="employee_id" class="form-select" style="max-width: 360px;" required>
+            <option value="">-- Select employee to assign --</option>
+            {% for u in all_users %}
+            {% if u.id != buddy.id and u.id not in assigned_ids %}
+            <option value="{{ u.id }}">{{ u.display_name }} ({{ u.email }})</option>
+            {% endif %}
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn-primary">
+            <svg class="icon" aria-hidden="true"><use xlink:href="#icon-person-plus"></use></svg>
+            Assign Employee
+          </button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card">
+    <div class="card-body">
+      {{ empty_state('bi-people', 'No buddies found', 'Assign the buddy role to a user first under Manage Users.', url_for('admin.users'), 'Manage Users') }}
+    </div>
+  </div>
+  {% endif %}
+{% endblock %}

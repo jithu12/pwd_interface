@@ -1,0 +1,531 @@
+{% extends "base.html" %}
+
+{% block title %}{{ request.public_ref }} — Interpreter Request{% endblock %}
+
+{% block content %}
+<div class="page-container" style="max-width: 1200px;">
+  <!-- Header -->
+  <div class="page-header">
+    <div>
+      <nav aria-label="Breadcrumb" class="detail-breadcrumb">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="{{ url_for('interpreter.index') }}">Interpreter Requests</a></li>
+          <li class="breadcrumb-item active" aria-current="page">{{ request.public_ref }}</li>
+        </ol>
+      </nav>
+      <h1 class="page-title">{{ detail.meeting_title if detail else 'Interpreter Request' }}</h1>
+    </div>
+    <div style="display: flex; gap: var(--space-2); flex-wrap: wrap;">
+      {% if actions.get('submit_vshesh') %}
+      <form method="post" action="{{ url_for('interpreter.submit_vshesh', request_id=request.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="btn btn-primary" onclick="return confirm('Send this request to V-Shesh for interpreter assignment?')">
+          <i class="bi bi-send me-2" style="font-size: 1.1rem;"></i>Send to V-Shesh
+        </button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Status & Meta -->
+  <div class="stats-grid">
+    <div class="card stat-card">
+      <div class="card-body">
+        <div class="stat-label">Status</div>
+        <div class="stat-value">
+          <span class="badge-status status-{{ request.status.value }}">{{ request.status.value.replace('_', ' ') }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="card stat-card">
+      <div class="card-body">
+        <div class="stat-label">Reference</div>
+        <div class="stat-value" style="font-family: var(--font-family-mono); font-size: var(--font-size-lg);">{{ request.public_ref }}</div>
+      </div>
+    </div>
+    <div class="card stat-card">
+      <div class="card-body">
+        <div class="stat-label">Priority</div>
+        <div class="stat-value">
+          <span class="badge-status priority-{{ request.priority.value }}">{{ request.priority.value.title() }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="card stat-card">
+      <div class="card-body">
+        <div class="stat-label">Subject</div>
+        <div class="stat-value">{{ request.subject.display_name }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <!-- Main Details -->
+    <div>
+      <!-- Meeting Details Card -->
+      <div class="section-card">
+        <div class="card-header"><h2><i class="bi bi-calendar-event"></i>Meeting Details</h2></div>
+        <div class="card-body">
+          {% if detail %}
+          <div class="detail-grid">
+            <div class="detail-field">
+              <label>Date & Time</label>
+              <div class="value">{{ detail.meeting_date.strftime('%A, %B %d, %Y') }}</div>
+              <div class="value muted">{{ detail.start_time.strftime('%H:%M') }}–{% if detail.end_time %}{{ detail.end_time.strftime('%H:%M') }}{% else %}TBD{% endif %} ({{ detail.duration_minutes or '?' }} min)</div>
+            </div>
+            <div class="detail-field">
+              <label>Timezone</label>
+              <div class="value">{{ detail.timezone }}</div>
+            </div>
+            <div class="detail-field">
+              <label>Mode</label>
+              <div class="value"><span class="badge-status mode-{{ detail.meeting_mode.value }}">{{ detail.meeting_mode.value.title() }}</span></div>
+            </div>
+            <div class="detail-field">
+              <label>Category</label>
+              <div class="value">{{ detail.meeting_category.value.replace('_', ' ').title() }}</div>
+            </div>
+            <div class="detail-field">
+              <label>Support Type</label>
+              <div class="value"><span class="badge-status" style="background: var(--color-neutral-100); color: var(--color-text-secondary);">{{ detail.support_type.value.upper() }}</span></div>
+            </div>
+            <div class="detail-field">
+              <label>SG Office</label>
+              <div class="value">{{ detail.sg_office.value.title() }}</div>
+            </div>
+
+            {% if detail.meeting_mode.value == 'online' %}
+            <div class="detail-field full-width">
+              <label>Meeting Link</label>
+              {% if detail.meeting_link %}
+              <div class="value"><a href="{{ detail.meeting_link }}" target="_blank" rel="noopener">{{ detail.meeting_link }}</a></div>
+              {% else %}
+              <div class="value muted">Not provided</div>
+              {% endif %}
+            </div>
+            {% else %}
+            <div class="detail-field full-width">
+              <label>Venue</label>
+              <div class="value">
+                {% if detail.venue_building %}{{ detail.venue_building }}{% endif %}
+                {% if detail.venue_floor_room %}, {{ detail.venue_floor_room }}{% endif %}
+                {% if detail.venue_address %}<br>{{ detail.venue_address }}{% endif %}
+              </div>
+            </div>
+            {% endif %}
+
+            {% if detail.agenda %}
+            <div class="detail-field full-width">
+              <label>Agenda</label>
+              <div class="value" style="white-space: pre-wrap;">{{ detail.agenda }}</div>
+            </div>
+            {% endif %}
+
+            {% if detail.preparation_notes %}
+            <div class="detail-field full-width">
+              <label>Preparation Notes</label>
+              <div class="value">{{ detail.preparation_notes }}</div>
+            </div>
+            {% endif %}
+
+            {% if detail.preferred_interpreter_name %}
+            <div class="detail-field full-width">
+              <label>Preferred Interpreter</label>
+              <div class="value">{{ detail.preferred_interpreter_name }}</div>
+            </div>
+            {% endif %}
+          </div>
+          {% else %}
+          <p style="font-size: var(--font-size-sm); color: var(--color-text-tertiary); margin: 0;">No details available.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Approvals & Assignment -->
+      {% set has_approvals = detail.vshesh_approval_ref or detail.vshesh_approved_at or detail.security_approval_ref or detail.assigned_interpreter_name %}
+      {% if detail and has_approvals %}
+      <div class="section-card">
+        <div class="card-header"><h2><i class="bi bi-check-circle"></i>Approvals & Assignment</h2></div>
+        <div class="card-body">
+          <div class="approval-grid">
+            {% if detail.vshesh_approval_ref %}
+            <div class="approval-item">
+              <label>V-Shesh Approval</label>
+              <div class="value"><span class="badge-status status-approved">Approved</span></div>
+              <div class="meta">Ref: {{ detail.vshesh_approval_ref }}</div>
+              {% if detail.vshesh_approved_at %}<div class="meta">{{ detail.vshesh_approved_at.strftime('%b %d, %Y %H:%M') }}</div>{% endif %}
+              {% if detail.vshesh_approved_by %}<div class="meta">By: {{ detail.vshesh_approved_by.display_name }}</div>{% endif %}
+            </div>
+            {% endif %}
+
+            {% if detail.security_approval_ref %}
+            <div class="approval-item">
+              <label>Security Gate-Pass</label>
+              <div class="value"><span class="badge-status status-approved">Approved</span></div>
+              <div class="meta">Ref: {{ detail.security_approval_ref }}</div>
+              {% if detail.security_approved_at %}<div class="meta">{{ detail.security_approved_at.strftime('%b %d, %Y %H:%M') }}</div>{% endif %}
+              {% if detail.security_approved_by %}<div class="meta">By: {{ detail.security_approved_by.display_name }}</div>{% endif %}
+            </div>
+            {% endif %}
+
+            {% if detail.assigned_interpreter_name %}
+            <div class="approval-item">
+              <label>Assigned Interpreter</label>
+              <div class="value">{{ detail.assigned_interpreter_name }}</div>
+              {% if detail.assigned_at %}<div class="meta">Assigned: {{ detail.assigned_at.strftime('%b %d, %Y %H:%M') }}</div>{% endif %}
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Coordinator Actions -->
+      {% if is_coordinator and actions %}
+      <div class="section-card">
+        <div class="card-header"><h2><i class="bi bi-gear"></i>Coordinator Actions</h2></div>
+        <div class="card-body">
+          <div class="actions-grid">
+            {% if actions.get('verify_vshesh') %}
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#vsheshModal">
+              <i class="bi bi-check2-circle me-2"></i>Mark Approved
+            </button>
+            {% endif %}
+
+            {% if actions.get('send_gatepass') %}
+            <form method="post" action="{{ url_for('interpreter.send_gatepass', request_id=request.id) }}" style="display: inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="btn btn-info" onclick="return confirm('Send gate-pass request email to {{ detail.sg_office.value.title() }} Security (CC: V-Shesh)?')">
+                <i class="bi bi-shield-lock me-2"></i>Send Gate-Pass Request
+              </button>
+            </form>
+            {% endif %}
+
+            {% if actions.get('verify_security') %}
+            <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#securityModal">
+              <i class="bi bi-shield-check me-2"></i>Mark Assigned
+            </button>
+            {% endif %}
+
+            {% if actions.get('assign') %}
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#assignModal">
+              <i class="bi bi-person-plus me-2"></i>Mark Assigned
+            </button>
+            {% endif %}
+
+            {% if actions.get('confirm') %}
+            <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#confirmModal">
+              <i class="bi bi-check2-all me-2"></i>Confirm Assignment
+            </button>
+            {% endif %}
+
+            {% if actions.get('complete') %}
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#completeModal">
+              <i class="bi bi-check-lg me-2"></i>Mark Complete
+            </button>
+            {% endif %}
+
+            {% if actions.get('revert') %}
+            <button type="button" class="btn btn-outline-warning" data-bs-toggle="modal" data-bs-target="#revertModal">
+              <i class="bi bi-arrow-counterclockwise me-2"></i>Revert Status
+            </button>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Requester Actions -->
+      {% if (is_requester or is_subject) and actions.get('cancel') %}
+      <div class="section-card">
+        <div class="card-header"><h2><i class="bi bi-x-circle"></i>Request Actions</h2></div>
+        <div class="card-body">
+          <form method="post" action="{{ url_for('interpreter.cancel', request_id=request.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <input type="hidden" name="confirm" value="y" />
+            <button type="submit" class="btn btn-outline-danger" onclick="return confirm('Are you sure you want to cancel this request?')">
+              <i class="bi bi-x-lg me-2"></i>Cancel Request
+            </button>
+          </form>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Timeline -->
+      <div class="section-card">
+        <div class="card-header"><h2><i class="bi bi-clock-history"></i>Timeline</h2></div>
+        <div class="card-body">
+          {% if events %}
+          <div class="timeline">
+            {% for event in events %}
+            <div class="timeline-item {% if loop.last %}current{% elif loop.first %}done{% endif %}">
+              <div class="timeline-time">{{ event.created_at.strftime('%b %d, %Y %H:%M') }}</div>
+              <div class="timeline-title">
+                {{ event.action.replace('_', ' ').title() }}
+                {% if event.actor %} by {{ event.actor.display_name }}{% endif %}
+              </div>
+              {% if event.note %}
+              <div class="timeline-desc">{{ event.note }}</div>
+              {% endif %}
+              {% if event.from_status or event.to_status %}
+              <div class="timeline-desc">
+                <small>Status: {{ (event.from_status.value if event.from_status else '—') }} → {{ (event.to_status.value if event.to_status else '—') }}</small>
+              </div>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p style="font-size: var(--font-size-sm); color: var(--color-text-tertiary); text-align: center; padding: var(--space-6); margin: 0;">No events recorded yet.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if is_coordinator %}
+      <!-- Email History (Coordinators & Admins only) -->
+      <div class="section-card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h2><i class="bi bi-envelope"></i>Email History</h2>
+          <span class="badge badge-neutral">{{ email_history|length }}</span>
+        </div>
+        <div class="card-body">
+          {% if email_history %}
+          <div class="table-responsive">
+            <table class="table align-middle mb-0" style="font-size: var(--font-size-sm);">
+              <thead>
+                <tr>
+                  <th>Type</th>
+                  <th>Recipients</th>
+                  <th>Status</th>
+                  <th>Sent / Last Attempt</th>
+                  <th class="text-end" style="width: 110px;">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% set email_labels = {
+                  'interpreter_new_request': 'Coordination Notification',
+                  'vshesh_dispatch': 'V-Shesh Request',
+                  'security_gatepass_bengaluru': 'Bengaluru Gate-Pass',
+                  'security_gatepass_chennai': 'Chennai Gate-Pass'
+                } %}
+                {% for em in email_history %}
+                <tr>
+                  <td>
+                    <div class="fw-medium">{{ email_labels.get(em.template_name, em.template_name.replace('_', ' ').title()) }}</div>
+                    <div class="text-xs text-muted">{{ em.subject }}</div>
+                  </td>
+                  <td>
+                    <div><strong>To:</strong> {{ parse_addresses(em.to_addresses)|join(', ') }}</div>
+                    {% set ccs = parse_addresses(em.cc_addresses) %}
+                    {% if ccs %}
+                    <div class="text-xs text-muted"><strong>CC:</strong> {{ ccs|join(', ') }}</div>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if em.status.value == 'sent' %}
+                    <span class="badge badge-success">Sent</span>
+                    {% elif em.status.value == 'failed' %}
+                    <span class="badge badge-danger">Failed</span>
+                    {% else %}
+                    <span class="badge badge-warning">Pending</span>
+                    {% endif %}
+                    <div class="text-xs text-muted mt-1">{{ em.attempts }} attempt{{ '' if em.attempts == 1 else 's' }}</div>
+                    {% if em.status.value == 'failed' and em.smtp_response %}
+                    <div class="text-xs text-danger mt-1" style="max-width: 220px; word-break: break-word;">{{ em.smtp_response }}</div>
+                    {% endif %}
+                  </td>
+                  <td class="text-xs text-secondary text-nowrap">
+                    {% if em.sent_at %}{{ em.sent_at.strftime('%b %d, %Y %H:%M') }}
+                    {% elif em.last_attempt_at %}{{ em.last_attempt_at.strftime('%b %d, %Y %H:%M') }}
+                    {% else %}{{ em.created_at.strftime('%b %d, %Y %H:%M') }}{% endif %}
+                  </td>
+                  <td class="text-end">
+                    <form method="post" action="{{ url_for('interpreter.resend_email', request_id=request.id, email_id=em.id) }}" onsubmit="return confirm('Resend this email now?')">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <button type="submit" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-arrow-repeat me-1"></i>Resend
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <p style="font-size: var(--font-size-sm); color: var(--color-text-tertiary); text-align: center; padding: var(--space-4); margin: 0;">No emails recorded for this request yet.</p>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Comments -->
+      <div class="section-card">
+        <div class="card-header"><h2><i class="bi bi-chat-dots"></i>Comments</h2></div>
+        <div class="card-body">
+          {% if comments %}
+          <div class="comments-list">
+            {% for comment in comments %}
+            <div class="comment-item">
+              <div class="comment-header">
+                <div>
+                  <div class="comment-author">{{ comment.author.display_name }}</div>
+                  <div class="comment-meta">{{ comment.created_at.strftime('%b %d, %Y %H:%M') }} • {{ comment.visibility.title() }}</div>
+                </div>
+              </div>
+              <div class="comment-body" style="white-space: pre-wrap;">{{ comment.body }}</div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p style="font-size: var(--font-size-sm); color: var(--color-text-tertiary); text-align: center; padding: var(--space-6); margin: 0;">No comments yet.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div>
+      <!-- Request Info Card -->
+      <div class="sidebar-card">
+        <div class="card-header"><h2><i class="bi bi-info-circle"></i>Request Info</h2></div>
+        <div class="card-body">
+          <div class="info-list">
+            <div class="info-item"><label>Requester</label><div class="value">{{ request.requester.display_name }}</div></div>
+            <div class="info-item"><label>Subject</label><div class="value">{{ request.subject.display_name }}</div></div>
+            <div class="info-item"><label>Owner Team</label><div class="value">{{ request.owner_team.name if request.owner_team else '—' }}</div></div>
+            <div class="info-item"><label>Assignee</label><div class="value">{{ request.assignee.display_name if request.assignee else '—' }}</div></div>
+            <div class="info-item"><label>Created</label><div class="value">{{ request.created_at.strftime('%b %d, %Y %H:%M') }}</div></div>
+            <div class="info-item"><label>Updated</label><div class="value">{{ request.updated_at.strftime('%b %d, %Y %H:%M') }}</div></div>
+            {% if request.completed_at %}
+            <div class="info-item"><label>Completed</label><div class="value">{{ request.completed_at.strftime('%b %d, %Y %H:%M') }}</div></div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Links -->
+      <div class="sidebar-card">
+        <div class="card-header"><h2><i class="bi bi-link-45deg"></i>Quick Links</h2></div>
+        <div class="card-body">
+          <div class="quick-links">
+            <a href="{{ url_for('interpreter.index') }}" class="btn btn-outline-secondary">
+              <i class="bi bi-arrow-left me-2"></i>Back to List
+            </a>
+            {% if detail and detail.meeting_link %}
+            <a href="{{ detail.meeting_link }}" target="_blank" rel="noopener" class="btn btn-outline-primary">
+              <i class="bi bi-camera-video me-2"></i>Join Meeting
+            </a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modals -->
+{% if actions.get('verify_vshesh') %}
+<div class="modal fade" id="vsheshModal" tabindex="-1" aria-labelledby="vsheshModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" action="{{ url_for('interpreter.verify_vshesh', request_id=request.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="modal-header"><h5 class="modal-title" id="vsheshModalLabel">Record V-Shesh Approval</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body">
+          <div class="mb-3"><label for="vshesh_approval_ref" class="form-label">V-Shesh Approval Reference <span class="required">*</span></label><input type="text" class="form-control" id="vshesh_approval_ref" name="vshesh_approval_ref" placeholder="e.g., VSH-2024-012345" required><div class="form-hint">Enter the approval reference provided by V-Shesh</div></div>
+          {{ vshesh_form.action_note.label(class="form-label") }}{{ vshesh_form.action_note(class="form-control", rows="2") }}
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Record Approval</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if actions.get('verify_security') %}
+<div class="modal fade" id="securityModal" tabindex="-1" aria-labelledby="securityModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" action="{{ url_for('interpreter.verify_security', request_id=request.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="modal-header"><h5 class="modal-title" id="securityModalLabel">Record Security Approval</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body">
+          <div class="mb-3"><label for="security_approval_ref" class="form-label">Security Approval Reference <span class="required">*</span></label><input type="text" class="form-control" id="security_approval_ref" name="security_approval_ref" placeholder="e.g., SEC-2024-00123" required><div class="form-hint">Enter the gate-pass approval reference from Security</div></div>
+          {{ security_form.action_note.label(class="form-label") }}{{ security_form.action_note(class="form-control", rows="2") }}
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-success">Record Approval</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if actions.get('assign') %}
+<div class="modal fade" id="assignModal" tabindex="-1" aria-labelledby="assignModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" action="{{ url_for('interpreter.assign_interpreter', request_id=request.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="modal-header"><h5 class="modal-title" id="assignModalLabel">Assign Interpreter</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body"><div class="mb-3"><label for="assigned_interpreter_name" class="form-label">Interpreter Name <span class="required">*</span></label><input type="text" class="form-control" id="assigned_interpreter_name" name="assigned_interpreter_name" placeholder="e.g., Priya S." required></div>{{ assign_form.action_note.label(class="form-label") }}{{ assign_form.action_note(class="form-control", rows="2") }}</div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Assign</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if actions.get('revert') %}
+<div class="modal fade" id="revertModal" tabindex="-1" aria-labelledby="revertModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" action="{{ url_for('interpreter.revert', request_id=request.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="modal-header"><h5 class="modal-title" id="revertModalLabel">Revert Status</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body"><div class="mb-3"><label for="target_status" class="form-label">Revert To <span class="required">*</span></label><select class="form-select" id="target_status" name="target_status" required><option value="">Select target status</option><option value="applied">Applied</option><option value="submitted">Submitted to V-Shesh</option><option value="approved">Approved (V-Shesh)</option><option value="gate_pass_pending">Gate Pass Pending</option></select></div>{{ revert_form.action_note.label(class="form-label") }}{{ revert_form.action_note(class="form-control", rows="2") }}</div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-warning">Revert</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if actions.get('confirm') %}
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" action="{{ url_for('interpreter.confirm', request_id=request.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="modal-header"><h5 class="modal-title" id="confirmModalLabel">Confirm Interpreter Assignment</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body">
+          <div class="alert alert-info"><i class="bi bi-info-circle me-2"></i>Confirm that the interpreter <strong>{{ detail.assigned_interpreter_name }}</strong> has been assigned and will attend the meeting.</div>
+          {{ confirm_form.confirm.label(class="form-check-label") }}{{ confirm_form.confirm(class="form-check-input", required=true) }}<div class="form-hint">Check to confirm</div>
+          {{ confirm_form.action_note.label(class="form-label mt-3") }}{{ confirm_form.action_note(class="form-control", rows="2") }}
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-success">Confirm Assignment</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if actions.get('complete') %}
+<div class="modal fade" id="completeModal" tabindex="-1" aria-labelledby="completeModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" action="{{ url_for('interpreter.complete', request_id=request.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="modal-header"><h5 class="modal-title" id="completeModalLabel">Mark Request as Completed</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body">
+          <div class="alert alert-info"><i class="bi bi-info-circle me-2"></i>Confirm that the meeting has concluded and the interpreter <strong>{{ detail.assigned_interpreter_name }}</strong> was provided.</div>
+          {{ complete_form.confirm.label(class="form-check-label") }}{{ complete_form.confirm(class="form-check-input", required=true) }}<div class="form-hint">Check to confirm completion</div>
+          {{ complete_form.action_note.label(class="form-label mt-3") }}{{ complete_form.action_note(class="form-control", rows="2") }}
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Mark Complete</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
